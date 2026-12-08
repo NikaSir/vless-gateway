@@ -5,8 +5,12 @@ import struct
 import sys
 import tarfile
 
-archive = Path(sys.argv[1])
-assert archive.name == "nikas-vless-gateway-1.0.0-beta001-aarch64.tar.gz"
+repo = Path(__file__).resolve().parents[2]
+version = (repo / "VERSION").read_text().strip()
+assert version, "VERSION is empty"
+archive_name = f"nikas-vless-gateway-{version}-aarch64.tar.gz"
+archive = Path(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1] else repo / "dist" / archive_name
+assert archive.name == archive_name, f"Expected {archive_name}, got {archive.name}"
 expected = archive.with_suffix(archive.suffix + ".sha256").read_text().split()[0]
 assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected
 with tarfile.open(archive) as tar:
@@ -18,6 +22,8 @@ with tarfile.open(archive) as tar:
         assert name not in members
         members[name] = m
     manifest = json.load(tar.extractfile(members["manifest.json"]))
+    assert manifest["version"] == version
+    assert tar.extractfile(members["VERSION"]).read().decode().strip() == version
     for m in members.values():
         assert m.mtime == manifest["source_date_epoch"]
     for path, checksum in manifest["files"].items():
@@ -27,7 +33,7 @@ with tarfile.open(archive) as tar:
         assert m.mode & 0o111
         data = tar.extractfile(m).read()
         assert data[:4] == b"\x7fELF" and struct.unpack_from("<H", data, 18)[0] == 183
-        assert b"1.0.0-beta001" in data
+        assert version.encode() in data, f"Expected version {version} in {path}"
     assert members["rules/current"].linkname == "generations/initial"
     assert "config/examples/secrets.example.json" in members
     assert "etc/nikas-vless/secrets.json" not in members
