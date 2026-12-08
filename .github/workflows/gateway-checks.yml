@@ -49,16 +49,25 @@ jobs:
           sudo apt-get install -y dnsmasq-base iproute2 nftables
           sudo env PATH="$PATH" sh tests/openwrt/test_live_fail_open.sh
       - name: Deterministic ARM64 archive
+        id: package
         run: |
+          version=$(tr -d '\n' < VERSION)
+          artifact="nikas-vless-gateway-$version-aarch64"
+          archive="dist/$artifact.tar.gz"
+          first_build=$(mktemp)
+          trap 'rm -f "$first_build"' EXIT
+
           sh scripts/package.sh
-          sh tests/package/check_archive.sh
-          cp dist/nikas-vless-gateway-1.0.0-beta001-aarch64.tar.gz /tmp/first-build.tar.gz
+          sh tests/package/check_archive.sh "$archive"
+          cp "$archive" "$first_build"
           sh scripts/package.sh
-          cmp /tmp/first-build.tar.gz dist/nikas-vless-gateway-1.0.0-beta001-aarch64.tar.gz
-          sh tests/package/check_archive.sh
+          cmp "$first_build" "$archive"
+          sh tests/package/check_archive.sh "$archive"
+          printf 'artifact=%s\narchive=%s\n' "$artifact" "$archive" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
-          name: nikas-vless-gateway-1.0.0-beta001-aarch64
+          name: ${{ steps.package.outputs.artifact }}
+          if-no-files-found: error
           path: |
-            dist/nikas-vless-gateway-1.0.0-beta001-aarch64.tar.gz
-            dist/nikas-vless-gateway-1.0.0-beta001-aarch64.tar.gz.sha256
+            ${{ steps.package.outputs.archive }}
+            ${{ steps.package.outputs.archive }}.sha256
