@@ -1,0 +1,16 @@
+{
+  "schema": "nikas-branch-archive-v1",
+  "repository": "NikaSir/vless-gateway",
+  "created_date": "2026-12-20",
+  "group": "B",
+  "archive_branch": "archive/group-b-2026-12-20",
+  "warning": "Архив исходных Git-коммитов. Не сливать с main. Не удалять без независимого git bundle.",
+  "branches": [
+    {
+      "name": "chore/mit-license",
+      "sha": "26511c453a3ce32ff19a79624bca8b871e8fd985",
+      "merged_pr": 4,
+      "squash_merge_sha": "75f0e8d55f0b9d2388555adb18f1e663bc241620"
+    }
+  ]
+}
