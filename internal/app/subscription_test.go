@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/NikaSir/vless-gateway/internal/config"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,7 +25,8 @@ func TestSubscriptionCLIStagesOnlyExplicitSelection(t *testing.T) {
 	var inputs []string
 	for i, host := range []string{"192.0.2.1", "192.0.2.2"} {
 		p := filepath.Join(root, fmt.Sprintf("list%d.txt", i))
-		data := fmt.Sprintf("vless://%s@%s:443?security=reality&flow=xtls-rprx-vision&type=tcp&sni=example.com&pbk=%s&sid=ab", id, host, key)
+		u := url.URL{Scheme: "vless", User: url.User(id), Host: host + ":443", RawQuery: "security=reality&flow=xtls-rprx-vision&type=tcp&sni=example.com&pbk=" + key + "&sid=ab"}
+		data := u.String()
 		if err := os.WriteFile(p, []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}

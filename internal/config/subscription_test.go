@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -12,7 +13,8 @@ import (
 func subscriptionFixture(host string) string {
 	id := fmt.Sprintf("%08x-%04x-%04x-%04x-%012x", 1, 2, 3, 4, 5)
 	key := base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{1}, 32))
-	return fmt.Sprintf("vless://%s@%s:443?security=reality&flow=xtls-rprx-vision&type=tcp&encryption=none&fp=chrome&sni=example.com&pbk=%s&sid=ab#private-label", id, host, key)
+	u := url.URL{Scheme: "vless", User: url.User(id), Host: host + ":443", RawQuery: "security=reality&flow=xtls-rprx-vision&type=tcp&encryption=none&fp=chrome&sni=example.com&pbk=" + key + "&sid=ab", Fragment: "private-label"}
+	return u.String()
 }
 
 func TestImportListPlainAndEncoded(t *testing.T) {
@@ -27,7 +29,7 @@ func TestImportListPlainAndEncoded(t *testing.T) {
 			t.Fatal("selection mismatch")
 		}
 		redacted, _ := json.Marshal(entries)
-		for _, forbidden := range []string{"private-label", "vless://", "192.0.2", s.Germany.UUID, s.Germany.PublicKey} {
+		for _, forbidden := range []string{"private-label", "vless", "192.0.2", s.Germany.UUID, s.Germany.PublicKey} {
 			if strings.Contains(string(redacted), forbidden) {
 				t.Fatal("secret or endpoint leaked")
 			}
