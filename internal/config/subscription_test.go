@@ -70,9 +70,9 @@ func xrayFixture(host string) map[string]any {
 			map[string]any{"protocol": "freedom", "tag": "direct"},
 			map[string]any{
 				"protocol": "vless", "tag": "private-tag",
-				"settings": map[string]any{"vnext": []any{map[string]any{"address": host, "port": 443, "users": []any{map[string]any{"id": id, "encryption": "none", "flow": "xtls-rprx-vision"}}}}},
+				"settings":       map[string]any{"vnext": []any{map[string]any{"address": host, "port": 443, "users": []any{map[string]any{"id": id, "encryption": "none", "flow": "xtls-rprx-vision"}}}}},
 				"streamSettings": map[string]any{"network": "tcp", "security": "reality", "realitySettings": map[string]any{"serverName": "example.com", "fingerprint": "chrome", "publicKey": key, "shortId": "ab"}},
-				"mux": map[string]any{"enabled": false},
+				"mux":            map[string]any{"enabled": false},
 			},
 		},
 		"routing": map[string]any{"rules": []any{map[string]any{"outboundTag": "provider-routing-not-imported"}}},
