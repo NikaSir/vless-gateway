@@ -1,6 +1,6 @@
 # NanoPi R5S deployment
 
-Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta001 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
+Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta002 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
 
 ## Preparation and MAC inventory
 
@@ -14,6 +14,8 @@ Verify administrator SSH key login before applying topology. The generated netwo
 
 ## Prepare and inspect
 
+For initial installation using saved provider profiles, first stage compatible credentials by following [policy and local import](POLICY_V1_1.md). Existing managed installations preserve their active credentials. Do not copy imported JSON over the runtime.
+
 Verify the archive checksum against its trusted build record and companion file, then extract into a new private directory. In that directory:
 
 ```sh
@@ -22,7 +24,7 @@ sing-box version
 bin/gatewayctl --config-root /root/nikas-prepared preflight
 ```
 
-Expected: 1.0.0-beta001, sing-box 1.12.22 with with_clash_api, and preflight validated. Hardware, overlap or reserved-resource errors stop deployment. No live configuration changed; rollback here is to leave the current system in service.
+Expected: 1.0.0-beta002, sing-box 1.12.22 with with_clash_api, and preflight validated. Hardware, overlap or reserved-resource errors stop deployment. No live configuration changed; rollback here is to leave the current system in service.
 
 Prepare local files:
 

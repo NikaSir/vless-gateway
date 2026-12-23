@@ -26,6 +26,7 @@ jobs:
           echo "SING_BOX_BIN=$binary" >> "$GITHUB_ENV"
       - name: Format, vet, unit and race checks
         run: |
+          gofmt -d cmd internal
           test -z "$(gofmt -l cmd internal)"
           make verify
       - name: Root-only Unix socket contract

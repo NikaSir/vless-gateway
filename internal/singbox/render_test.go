@@ -30,7 +30,7 @@ func TestRenderPolicyAndIsolation(t *testing.T) {
 			tags = append(tags, r.RuleSet[0])
 		}
 	}
-	if len(tags) != 4 || tags[0] != "force-direct" || tags[1] != "force-vless" || tags[2] != "geosite-ru" || tags[3] != "geoip-ru" {
+	if len(tags) != 5 || tags[0] != PinnedAdsTag || tags[1] != "force-vless" || tags[2] != "force-direct" || tags[3] != "geosite-ru" || tags[4] != "geoip-ru" {
 		t.Fatal("route precedence", tags)
 	}
 	if d.DNS.Servers[1].Detour != "vless-active" || d.DNS.Strategy != "ipv4_only" {

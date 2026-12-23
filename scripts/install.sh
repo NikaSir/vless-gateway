@@ -31,6 +31,7 @@ case "$stage" in direct|policy) ;; *) printf '%s\n' 'Invalid stage' >&2; exit 1;
 [ ! -L "$runtime" ] || { printf '%s\n' 'Runtime directory must not be a symlink' >&2; exit 1; }
 ctl=${GATEWAYCTL:-$base/bin/gatewayctl}
 [ -x "$ctl" ] || { printf '%s\n' 'Release gatewayctl unavailable' >&2; exit 1; }
+[ -s "$base/rules/policy/category-ads.srs" ] || { printf '%s\n' 'Release ads snapshot unavailable' >&2; exit 1; }
 work=$(mktemp -d)
 backup_path=
 rollback_needed=0
@@ -101,6 +102,11 @@ if [ ! -L "$runtime/rules/current" ]; then
  mkdir -p "$runtime/rules"
  cp -Rp "$base/rules/." "$runtime/rules/" || rollback_install
 fi
+# Preserve the existing RU/overrides generation on upgrades. Only the pinned
+# policy artifact is replaced in the same backup/install transaction.
+[ ! -L "$runtime/rules/policy" ] && [ ! -L "$runtime/rules/policy/category-ads.srs" ] || rollback_install
+mkdir -p "$runtime/rules/policy"
+atomic_copy "$base/rules/policy/category-ads.srs" "$runtime/rules/policy/category-ads.srs" || rollback_install
 for name in force-direct force-vless; do
  [ -f "$runtime/overrides/$name.json" ] || atomic_copy "$base/config/examples/$name.example.json" "$runtime/overrides/$name.json"
 done

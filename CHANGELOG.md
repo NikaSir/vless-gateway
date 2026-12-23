@@ -4,6 +4,13 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta002] — bench candidate
+
+- Implement policy 1.1 precedence with nine explicit proxy suffixes, exact `category-ads` snapshot pinned to release, local infrastructure exceptions, DNS classification, and resolve before RU IP matching.
+- Preserve existing DE/NL/DIRECT controller, backup, rollback and API contract. Install the ads policy separately from periodically refreshed RU/override generations, including on upgrade.
+- Add root-only offline `import-list` inspection and staging for compatible saved VLESS lists (plain/base64) and Xray JSON outbounds. Never import provider routing or overwrite active secrets.
+- Add import, precedence, upgrade and artifact regression checks. Physical device, actual provider formats, data parity and 24-hour soak remain unverified.
+
 ## [1.0.0-beta001] — bench candidate
 
 ### Added

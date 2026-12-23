@@ -62,9 +62,10 @@ type DNSServer struct {
 	TLS        *TLS   `json:"tls,omitempty"`
 }
 type DNSRule struct {
-	RuleSet []string `json:"rule_set,omitempty"`
-	Action  string   `json:"action"`
-	Server  string   `json:"server"`
+	DomainSuffix []string `json:"domain_suffix,omitempty"`
+	RuleSet      []string `json:"rule_set,omitempty"`
+	Action       string   `json:"action"`
+	Server       string   `json:"server,omitempty"`
 }
 type DNS struct {
 	Servers        []DNSServer `json:"servers"`
@@ -74,12 +75,13 @@ type DNS struct {
 	ReverseMapping bool        `json:"reverse_mapping"`
 }
 type Rule struct {
-	Inbound     []string `json:"inbound,omitempty"`
-	IPCIDR      []string `json:"ip_cidr,omitempty"`
-	IPIsPrivate bool     `json:"ip_is_private,omitempty"`
-	RuleSet     []string `json:"rule_set,omitempty"`
-	Action      string   `json:"action"`
-	Outbound    string   `json:"outbound,omitempty"`
+	Inbound      []string `json:"inbound,omitempty"`
+	DomainSuffix []string `json:"domain_suffix,omitempty"`
+	IPCIDR       []string `json:"ip_cidr,omitempty"`
+	IPIsPrivate  bool     `json:"ip_is_private,omitempty"`
+	RuleSet      []string `json:"rule_set,omitempty"`
+	Action       string   `json:"action"`
+	Outbound     string   `json:"outbound,omitempty"`
 }
 type RuleSet struct {
 	Type   string `json:"type"`

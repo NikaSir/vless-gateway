@@ -21,7 +21,7 @@ func Render(r config.Runtime) ([]byte, error) {
 	d := Document{Log: map[string]any{"level": "error", "timestamp": true},
 		Inbounds:     []Inbound{{Type: "tun", Tag: "tun-in", InterfaceName: "nikas-tun0", Address: []string{"172.31.255.1/30"}, AutoRoute: true, AutoRedirect: true, IncludeInterface: []string{r.Hardware.Interface(config.Downstream)}, IPRoute2TableIndex: 20220, IPRoute2RuleIndex: 9020, FallbackIndex: 32760, InputMark: "0x2023", OutputMark: "0x2024", MTU: 1500, Stack: "system"}, {Type: "direct", Tag: "dns-in", Listen: "127.0.0.1", ListenPort: 5353}},
 		Outbounds:    []Outbound{{Type: "selector", Tag: "vless-active", Outbounds: []string{"vless-de", "vless-nl", "direct"}, Default: "direct"}, {Type: "direct", Tag: "direct"}},
-		DNS:          DNS{Servers: []DNSServer{{Type: "udp", Tag: "dns-direct", Server: s.DirectResolver, Detour: "direct"}, {Type: "tls", Tag: "dns-encrypted", Server: s.EncryptedResolver, ServerPort: 853, Detour: "vless-active", TLS: &TLS{Enabled: true, ServerName: s.EncryptedServerName}}}, Rules: []DNSRule{{RuleSet: []string{"force-direct"}, Action: "route", Server: "dns-direct"}, {RuleSet: []string{"force-vless"}, Action: "route", Server: "dns-encrypted"}, {RuleSet: []string{"geosite-ru"}, Action: "route", Server: "dns-direct"}}, Final: "dns-encrypted", Strategy: "ipv4_only", ReverseMapping: true},
+		DNS:          DNS{Servers: []DNSServer{{Type: "udp", Tag: "dns-direct", Server: s.DirectResolver, Detour: "direct"}, {Type: "tls", Tag: "dns-encrypted", Server: s.EncryptedResolver, ServerPort: 853, Detour: "vless-active", TLS: &TLS{Enabled: true, ServerName: s.EncryptedServerName}}}, Rules: policyDNSRules(), Final: "dns-encrypted", Strategy: "ipv4_only", ReverseMapping: true},
 		Experimental: Experimental{ClashAPI: ClashAPI{addr, r.Auth.ClashToken}, CacheFile: CacheFile{Enabled: false}},
 		Route:        Route{AutoDetectInterface: true, Final: "vless-active"}}
 	endpoints := []string{}
@@ -35,17 +35,17 @@ func Render(r config.Runtime) ([]byte, error) {
 			endpoints = append(endpoints, p.Server+"/32")
 		}
 	}
-	d.Route.Rules = []Rule{{Inbound: []string{"dns-in"}, Action: "hijack-dns"}, {Action: "sniff"}, {IPIsPrivate: true, Action: "route", Outbound: "direct"}}
+	d.Route.Rules = []Rule{{Inbound: []string{"dns-in"}, Action: "hijack-dns"}, {Action: "sniff"}, {IPIsPrivate: true, Action: "route", Outbound: "direct"}, {IPCIDR: []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "224.0.0.0/4", "255.255.255.255/32"}, Action: "route", Outbound: "direct"}}
 	if len(endpoints) > 0 {
 		d.Route.Rules = append(d.Route.Rules, Rule{IPCIDR: endpoints, Action: "route", Outbound: "direct"})
 	}
-	for i, tag := range []string{"force-direct", "force-vless", "geosite-ru", "geoip-ru"} {
-		out := "direct"
-		if i == 1 {
-			out = "vless-active"
+	d.Route.Rules = append(d.Route.Rules, policyRouteRules()...)
+	for _, tag := range []string{"force-direct", "force-vless", "geosite-ru", "geoip-ru", PinnedAdsTag} {
+		dir := "current"
+		if tag == PinnedAdsTag {
+			dir = "policy"
 		}
-		d.Route.Rules = append(d.Route.Rules, Rule{RuleSet: []string{tag}, Action: "route", Outbound: out})
-		d.Route.RuleSet = append(d.Route.RuleSet, RuleSet{Type: "local", Tag: tag, Format: "binary", Path: filepath.Join(root, "rules", "current", tag+".srs")})
+		d.Route.RuleSet = append(d.Route.RuleSet, RuleSet{Type: "local", Tag: tag, Format: "binary", Path: filepath.Join(root, "rules", dir, tag+".srs")})
 	}
 	return json.MarshalIndent(d, "", "  ")
 }

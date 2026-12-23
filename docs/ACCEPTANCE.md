@@ -1,4 +1,4 @@
-# Acceptance record — 1.0.0-beta001
+# Acceptance record — 1.0.0-beta002
 
 Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC roles, expected/actual result and pass/fail/untested for every check. Keep endpoint values and credentials out of shared evidence. Repository checks do not prove FriendlyWrt kernel/service behavior.
 
@@ -30,7 +30,10 @@ Retain accepted DIRECT evidence at /etc/nikas-vless/state/direct-accepted.json b
 ## Policy gate
 
 - Cold startup remains DIRECT until two successful cycles qualify VLESS.
-- Russian samples use provider egress; non-Russian use Germany.
+- Russian samples use provider egress; non-Russian use Germany. Verify each explicit proxy suffix (root and subdomain, excluding lookalikes), ads rejection, all local ranges, override conflicts, DNS bootstrap/fallback, resolve before IP-only match, and actual egress per case.
+- Import saved provider profiles offline; unsupported transports/full provider routing must never silently become active. Confirm selected primary/reserve endpoints and actual location; prove staged data does not alter live files.
+- Test an upgrade from beta001 (old current generation without ads) and rule refresh with the pinned ads snapshot intact.
+- Distinguish mobile session loss from restricted mobile internet. Confirm permitted direct resources stay usable when available, and report general Internet/VPN reachability separately. Do not treat restricted access as hardware failure or assume a tunnel can restore it.
 - Three failed cycles on both Germany probe targets select healthy Netherlands.
 - Both paths failing select DIRECT/degraded_fail_open; new sessions and DNS continue.
 - Eight consecutive successful cycles restore priority: Germany first, otherwise recovered Netherlands.

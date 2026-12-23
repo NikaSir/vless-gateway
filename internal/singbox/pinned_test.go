@@ -56,6 +56,14 @@ func TestPinnedSingBoxAcceptsRenderedConfiguration(t *testing.T) {
 			t.Fatalf("rule fixture compile: %s", b)
 		}
 	}
+	policy := filepath.Join(root, "rules", "policy")
+	if e = os.MkdirAll(policy, 0700); e != nil {
+		t.Fatal(e)
+	}
+	cmd := exec.Command(binary, "rule-set", "compile", src, "-o", filepath.Join(policy, PinnedAdsTag+".srs"))
+	if b, e := cmd.CombinedOutput(); e != nil {
+		t.Fatalf("ads fixture compile: %s", b)
+	}
 	b, e := Render(r)
 	if e != nil {
 		t.Fatal(e)

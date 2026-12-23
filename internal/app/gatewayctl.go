@@ -67,7 +67,7 @@ func RunCLI(ctx context.Context, args []string, out io.Writer, uid int) error {
 		default:
 			return errors.New("invalid mode")
 		}
-	case "validate", "render", "reload", "rules-update", "backup", "restore", "doctor", "preflight", "init-auth", "validate-input", "recover-config", "recover-rules":
+	case "validate", "render", "reload", "rules-update", "backup", "restore", "doctor", "preflight", "init-auth", "validate-input", "recover-config", "recover-rules", "import-list":
 		if uid != 0 {
 			return errors.New("root required")
 		}
@@ -111,6 +111,9 @@ func RunCLI(ctx context.Context, args []string, out io.Writer, uid int) error {
 		}
 		_, err = fmt.Fprintln(out, "preflight validated")
 		return err
+	}
+	if command == "import-list" {
+		return importSubscription(a[1:], out, root)
 	}
 	if command == "validate-input" {
 		r, e := config.Load(root)
