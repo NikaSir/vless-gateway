@@ -4,6 +4,12 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta011] — persistent system-config recovery rehearsal
+
+- Carry forward the verified beta010 UCI candidate generator and preserve the original source bytes, owner/group and mode across a private system-shaped target. Verify and sync each atomic file replacement and the journal.
+- Add an optional early bench boot hook that checks the selected persistent guard checksum and records the actual boot ID after recovery. Keep it outside the installer overlay; actual /etc/config is read-only.
+- Test partial publication, expiry, explicit commit, real UCI candidate, preservation of staged edits and source metadata, corrupt journal/executable and symlink/hardlink refusal. Live topology changes and actual service reactivation remain gated.
+
 ## [1.0.0-beta008] — persistent rollback bench
 
 - Add a durable, locked, single-use synthetic transaction journal; persist the pending state before changes, apply only with a ready timer, recover idempotently and require an explicit commit. A late timer cannot roll back a committed transaction. Invalid baselines are refused.

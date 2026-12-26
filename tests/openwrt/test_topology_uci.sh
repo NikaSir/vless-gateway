@@ -5,7 +5,8 @@ repo=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
 guard="$repo/scripts/bench-topology-guard.sh"
 src=$(mktemp -d /tmp/nikas-topology-source-XXXXXX)
 d=$(mktemp -d /tmp/nikas-topology-bench-XXXXXX); rmdir "$d"
-trap 'rm -rf "$src" "$d"' EXIT HUP INT TERM
+host=$(mktemp -d /tmp/nikas-host-recovery-bench-XXXXXX); rmdir "$host"
+trap 'rm -rf "$src" "$d" "$host"' EXIT HUP INT TERM
 for f in network firewall dhcp; do printf 'config %s\n option baseline original\n' "$f" >"$src/$f"; done
 cat >"$src/dropbear" <<'UCI'
 config dropbear
@@ -65,4 +66,15 @@ if [ -n "$staged" ]; then
  [ "$(uci -q -c "$src" get 'dropbear.@dropbear[0].PasswordAuth')" = on ]
  echo UCI_STAGED_EDIT_UNCHANGED
 fi
+# The host-shaped recovery engine must use the same validated candidate.
+chmod 640 "$src/network"; chmod 600 "$src/dropbear"
+out=$(sh "$repo/scripts/bench-host-recovery.sh" prepare-uci "$host" "$src")
+printf '%s\n' "$out" | grep -qx FIXTURE_UCI_PARSED
+for f in network firewall dhcp dropbear uhttpd; do
+ cmp "$host/candidate/$f" "$d/candidate/$f"
+ [ "$(stat -c '%u:%g:%a' "$host/candidate/$f")" = "$(stat -c '%u:%g:%a' "$src/$f")" ]
+done
+sh "$host/guard.sh" source-unchanged "$host" "$src" | grep -qx SOURCE_UNCHANGED
+if [ -n "$staged" ]; then cmp -s "$staged/dropbear" "$src/staged-before"; fi
+echo HOST_RECOVERY_REAL_UCI_OK
 echo TOPOLOGY_REAL_UCI_OK

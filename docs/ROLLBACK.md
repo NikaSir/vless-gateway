@@ -78,3 +78,20 @@ The real source hash is checked independently. The guard deliberately
 contains no operation targeting /etc/config for writes, no network/firewall
 reload and no automatic host boot service. Actual live topology rollback,
 including service reactivation and reboot handling, remains unqualified.
+
+## Beta011 persistent system-config recovery rehearsal
+
+The filesystem recovery primitive now replaces actual files at a controlled
+private system-shaped path, preserving bytes and ownership/mode. Before
+publishing state, it syncs the journal; each file replacement uses a
+same-directory temporary file, verifies its metadata and bytes, syncs and
+renames. Recovery checks all target files are either the known baseline
+or candidate before writing any file; unknown content or metadata,
+corruption, hardlinks and symlinks are refused. A fresh process can recover
+the pending set. The optional START=05 init hook is deliberately outside
+the installer overlay and operates only on explicitly marked private
+journals. It records the actual boot ID after successful recovery. The
+real system configuration is never a write target in this candidate.
+Actual service reactivation, live boot ordering relative to system
+services and physical management recovery must be verified before an
+independently authorized live trial.

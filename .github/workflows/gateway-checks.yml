@@ -34,11 +34,13 @@ jobs:
       - name: JSON schemas, shell lifecycle and installer
         run: |
           python scripts/check_contracts.py
-          shellcheck scripts/*.sh scripts/bench-rollback-init scripts/lib/*.sh openwrt/etc/init.d/* openwrt/usr/libexec/* openwrt/etc/hotplug.d/iface/* tests/openwrt/*.sh tests/install/*.sh tests/package/*.sh
+          shellcheck scripts/*.sh scripts/bench-rollback-init scripts/bench-host-recovery-init scripts/lib/*.sh openwrt/etc/init.d/* openwrt/usr/libexec/* openwrt/etc/hotplug.d/iface/* tests/openwrt/*.sh tests/install/*.sh tests/package/*.sh
           sh tests/openwrt/check_overlay.sh
           sh tests/openwrt/test_lab_http_fixture.sh
           sh tests/openwrt/test_rollback_journal.sh
           sh tests/openwrt/test_topology_journal.sh
+          sh tests/openwrt/test_host_recovery.sh
+          sh tests/openwrt/test_host_recovery_boot.sh
           uci_test=$(mktemp -d)
           sh tests/openwrt/fetch-uci-test-cli.sh "$uci_test"
           PATH="$uci_test:$PATH" sh tests/openwrt/test_topology_uci.sh

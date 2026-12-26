@@ -1,4 +1,4 @@
-# Acceptance record — 1.0.0-beta010
+# Acceptance record — 1.0.0-beta011
 
 Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC roles, expected/actual result and pass/fail/untested for every check. Keep endpoint values and credentials out of shared evidence. Repository checks do not prove FriendlyWrt kernel/service behavior.
 
@@ -103,3 +103,25 @@ sides over IPv4 and any enabled IPv6, and that no unintended DHCP, DHCPv6
 or IPv6 router advertisements escape. A reused session, Wi-Fi route or old
 bridge login is not evidence. Verify physical console/bypass separately;
 Ethernet management is not a hardware console.
+
+### Beta011 persistent system-config recovery rehearsal
+
+On 26 December 2026 stock beta010 on the actual device returned
+DEVICE_UCI_PARSED, PREPARED, ARMED, APPLIED and STATE=rolledback,
+FILES=BASELINE, SOURCE_UNCHANGED after expiry; explicit commit likewise
+returned STATE=committed, FILES=CANDIDATE, SOURCE_UNCHANGED. This qualifies
+the shadow transaction only.
+
+Beta011 rehearses the disk recovery primitive against a separate persistent
+system/etc/config tree inside a private journal. File bytes and owner,
+group and mode are checked, and each replacement is synced before/after
+same-filesystem rename. No live target can be passed; actual /etc/config
+is read-only. HOST_RECOVERY_JOURNAL_OK covers partial application, fresh
+recovery, timeout, commit preservation, corrupt/foreign metadata and
+symlink/hardlink refusal. The optional boot hook requires a selected
+journal's explicit BOOT_REHEARSAL marker and records the actual boot ID.
+Device acceptance requires source-unchanged, baseline after expiry,
+candidate after commit, and (separately approved) recovery after a real
+reboot from applied or partially applied state while the original timer
+cannot run. The real live network reload and independent console remain
+unqualified; no production installation or topology change is authorized.

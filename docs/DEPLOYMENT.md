@@ -1,6 +1,6 @@
 # NanoPi R5S deployment
 
-Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta010 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
+Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta011 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
 
 ## Preparation and MAC inventory
 
@@ -162,3 +162,27 @@ address. Use another unique journal for an explicit commit trial. Only
 after physical acceptance and separate approval may a later revision
 test a protected actual isolated port reassignment. Keep all existing
 cables until then, and retain console/bypass as the separate fallback.
+
+## Beta011 persistent system-config recovery rehearsal
+
+Do not run the live installer or alter cable assignments. In the verified
+extracted archive, use:
+
+```sh
+d=/root/nikas-host-recovery-bench-$(date +%Y%m%d%H%M%S)
+sh scripts/bench-host-recovery.sh start "$d" &&
+sleep 50 &&
+sh "$d/guard.sh" status "$d" &&
+sh "$d/guard.sh" source-unchanged "$d" /etc/config &&
+sh "$d/guard.sh" clean-service "$d"
+```
+
+Expected HOST_RECOVERY_PREPARED, ARMED, APPLIED, STATE=rolledback,
+FILES=BASELINE, SOURCE_UNCHANGED. Repeat with a fresh journal and explicit
+commit before expiry; verify STATE=committed, FILES=CANDIDATE,
+SOURCE_UNCHANGED. Source metadata is verified in addition to bytes.
+The journal target is a separate private system/etc/config tree. The
+optional boot hook is not installed or enabled by extraction or installer.
+Test actual boot recovery only with separate owner approval; preserve
+the verified off-board backup and normal network state. A later live
+isolated commissioning trial still needs a verified physical console.
