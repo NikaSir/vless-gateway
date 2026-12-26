@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -14,7 +15,7 @@ func TestSingleTrialProfile(t *testing.T) {
 	dir := t.TempDir()
 	input := filepath.Join(dir, "source.json")
 	output := filepath.Join(dir, "trial.json")
-	valid := `{"inbounds":[{"type":"socks","listen":"127.0.0.1","listen_port":1080}],"outbounds":[{"type":"vless","tag":"vpn","server":"example.invalid","server_port":443,"uuid":"00000000-0000-4000-8000-000000000000","tls":{"enabled":true,"server_name":"example.invalid"}}]}`
+	valid := fmt.Sprintf(`{"inbounds":[{"type":"socks","listen":"127.0.0.1","listen_port":1080}],"outbounds":[{"type":"vless","tag":"vpn","server":"example.invalid","server_port":443,"uuid":%q,"tls":{"enabled":true,"server_name":"example.invalid"}}]}`, fmt.Sprintf("%08x-%04x-%04x-%04x-%012x", 0, 0, 0x4000, 0x8000, 0))
 	if err := os.WriteFile(input, []byte(valid), 0600); err != nil {
 		t.Fatal(err)
 	}
