@@ -6,7 +6,8 @@ guard="$repo/scripts/bench-topology-guard.sh"
 src=$(mktemp -d /tmp/nikas-topology-source-XXXXXX)
 d=$(mktemp -d /tmp/nikas-topology-bench-XXXXXX); rmdir "$d"
 host=$(mktemp -d /tmp/nikas-host-recovery-bench-XXXXXX); rmdir "$host"
-trap 'rm -rf "$src" "$d" "$host"' EXIT HUP INT TERM
+live=$(mktemp -d /tmp/nikas-live-fixture-XXXXXX); rmdir "$live"
+trap 'rm -rf "$src" "$d" "$host" "$live"' EXIT HUP INT TERM
 for f in network firewall dhcp; do printf 'config %s\n option baseline original\n' "$f" >"$src/$f"; done
 cat >"$src/dropbear" <<'UCI'
 config dropbear
@@ -76,5 +77,13 @@ for f in network firewall dhcp dropbear uhttpd; do
 done
 sh "$host/guard.sh" source-unchanged "$host" "$src" | grep -qx SOURCE_UNCHANGED
 if [ -n "$staged" ]; then cmp -s "$staged/dropbear" "$src/staged-before"; fi
+out=$(sh "$repo/scripts/live-topology-guard.sh" prepare-fixture-uci "$live" "$src")
+printf '%s\n' "$out" | grep -qx FIXTURE_UCI_PARSED
+for f in network firewall dhcp dropbear uhttpd; do
+ cmp "$live/candidate/$f" "$d/candidate/$f"
+ [ "$(stat -c '%u:%g:%a' "$live/candidate/$f")" = "$(stat -c '%u:%g:%a' "$src/$f")" ]
+done
+if [ -n "$staged" ]; then cmp -s "$staged/dropbear" "$src/staged-before"; fi
+echo LIVE_TOPOLOGY_REAL_UCI_OK
 echo HOST_RECOVERY_REAL_UCI_OK
 echo TOPOLOGY_REAL_UCI_OK

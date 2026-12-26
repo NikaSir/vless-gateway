@@ -51,6 +51,9 @@ with tarfile.open(archive) as tar:
     assert "scripts/bench-topology-guard.sh" in manifest["files"]
     assert "scripts/bench-host-recovery.sh" in manifest["files"]
     assert "scripts/bench-host-recovery-init" in manifest["files"]
+    assert "scripts/live-topology-guard.sh" in manifest["files"]
+    assert "scripts/live-topology-init" in manifest["files"]
+    assert "openwrt/etc/init.d/nikas-live-topology-guard" not in members
     assert "openwrt/etc/init.d/nikas-host-recovery-bench" not in members
     assert "openwrt/etc/init.d/nikas-rollback-bench" not in members
 print("ARM64 archive content, metadata and checksums valid")

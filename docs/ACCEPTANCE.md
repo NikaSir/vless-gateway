@@ -1,4 +1,4 @@
-# Acceptance record — 1.0.0-beta011
+# Acceptance record — 1.0.0-beta012
 
 Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC roles, expected/actual result and pass/fail/untested for every check. Keep endpoint values and credentials out of shared evidence. Repository checks do not prove FriendlyWrt kernel/service behavior.
 
@@ -125,3 +125,45 @@ candidate after commit, and (separately approved) recovery after a real
 reboot from applied or partially applied state while the original timer
 cannot run. The real live network reload and independent console remain
 unqualified; no production installation or topology change is authorized.
+
+### Beta012 actual isolated topology transaction
+
+Physical beta011 on 26 December 2026 passed timer expiry, explicit commit
+and an interrupted persistent copied-config transaction across a real
+reboot (BOOT_CHANGED, BOOT_RECOVERY_OK, SOURCE_UNCHANGED). The temporary
+boot hook was removed; fresh SSH, original default route and the two
+expected nft tables were confirmed. That evidence covers the five-file
+disk primitive, not service reactivation or live topology.
+
+Beta012 introduces a separate, explicitly authorized offline commissioning
+entry point. CI exercises its exact transaction engine in private fixtures:
+LIVE_TOPOLOGY_TRANSACTION_OK, LIVE_TOPOLOGY_BOOT_ENTRY_OK,
+LIVE_TOPOLOGY_REAL_UCI_OK and UCI_STAGED_EDIT_UNCHANGED. This includes worker restart without extending the original deadline,
+late commit refusal, partial recovery, timer/commit, reboot-pending,
+fresh boot restoration, committed rollback, guard corruption, foreign
+metadata and symlink refusal. CI does not simulate physical console or
+actual FriendlyWrt service restarts as a successful device trial.
+
+Physical acceptance (first trial **do not commit**):
+1. Verify interactive root login on physical serial or HDMI console,
+   independent of SSH/LuCI. Retain the already verified off-board backup.
+2. Physically unplug all Ethernet cables; preflight must refuse any
+   link or mismatch. Check exact board/OS and PCI/native device identities.
+3. After separate owner authorization, activation must install and verify
+   the early boot hook and running independent procd timer before changing
+   any of the five files. Bounded actual service restart and validated
+   runtime IPv4 management, firewall and absence of defaults required.
+4. Connect only laptop directly to eth0 using the isolated TEST-NET
+   address. Fresh authenticated SSH and LuCI required. No forwarding,
+   DHCP server or management on the data ports. Do not edit UCI.
+5. Permit timer expiry; it must restore exact bytes and metadata, record
+   reboot-pending, reboot, then record rolledback and current boot ID.
+   Reconnect original LAN cable and verify original SSH, LuCI, WAN route
+   and nft tables after restoring original cabling. Close the verified
+   journal from console, removing only the exact owned boot hook.
+6. Only a separate repeat can explicitly commit through fresh isolated
+   management SSH. Remaining IPv6 and negative data-side tests plus
+   actual policy/inline acceptance are separate gates.
+
+Production installer and policy activation remain blocked. No home
+network changes or cutover are authorized by beta012 itself.

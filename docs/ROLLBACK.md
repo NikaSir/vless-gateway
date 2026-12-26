@@ -95,3 +95,34 @@ real system configuration is never a write target in this candidate.
 Actual service reactivation, live boot ordering relative to system
 services and physical management recovery must be verified before an
 independently authorized live trial.
+
+## Beta012 actual offline topology rollback
+
+The separate live guard owns the fixed /root/nikas-live-topology journal,
+the five named /etc/config files and an exact-checksummed temporary
+START=05 boot hook. Only the local console with all Ethernet cables
+disconnected can authorize activation. No other package installation
+or inline policy is enabled.
+
+A durable applying marker precedes replacements; each staged file is
+synced, verified and renamed in the actual destination directory.
+The timer is registered with procd and verified before applying. Respawn
+reuses the original monotonic deadline; the lock serializes commit. A failed
+activation or timeout restores files, verifies original metadata/bytes,
+records reboot-pending and requests a controlled reboot. On new boot the
+early guard verifies or restores baseline before normal startup and
+records the new boot ID. A reboot during an unfinished application
+restores baseline instead of enabling a new trial unintentionally.
+No filesystem-wide atomicity is claimed: each rename is atomic and
+recovery is replayable.
+
+Explicit rollback from the physical console (or from the verified isolated
+management SSH connection after an applied candidate) is available:
+```sh
+sh /root/nikas-live-topology/guard.sh rollback /root/nikas-live-topology
+```
+If data/metadata or staged UCI changes are foreign or backup is corrupt,
+the guard refuses and leaves evidence. Do not clear the journal or flush
+firewall. Use the independent console and verified off-board backup.
+The first device test must allow timeout and prove complete restoration;
+no actual live commit is implied by CI or a successful fixture test.

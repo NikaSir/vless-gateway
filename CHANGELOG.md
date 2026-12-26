@@ -4,6 +4,12 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta012] — isolated live management trial candidate
+
+- Require exact NanoPi board/firmware and port identity, actual physical console, disconnected cables, original UCI shape and empty staged edits before separate activation.
+- Add a fixed live journal, verified early boot recovery and independent procd deadline before publishing the five configuration files. Bounded service restart, validated management firewall, explicit fresh SSH commit, exact file/metadata rollback followed by controlled reboot.
+- Exercise the same state machine against private fixture paths, including interrupted apply, expiry, late commit refusal and early boot recovery. The normal installer and all inline policy remain gated; real service and physical acceptance are outstanding.
+
 ## [1.0.0-beta011] — persistent system-config recovery rehearsal
 
 - Carry forward the verified beta010 UCI candidate generator and preserve the original source bytes, owner/group and mode across a private system-shaped target. Verify and sync each atomic file replacement and the journal.

@@ -1,6 +1,6 @@
 # NanoPi R5S deployment
 
-Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta011 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
+Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta012 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
 
 ## Preparation and MAC inventory
 
@@ -186,3 +186,48 @@ optional boot hook is not installed or enabled by extraction or installer.
 Test actual boot recovery only with separate owner approval; preserve
 the verified off-board backup and normal network state. A later live
 isolated commissioning trial still needs a verified physical console.
+
+## Beta012 live isolated commissioning (separate authorization required)
+
+Do not run the general installer. This is the first package containing
+an actual system configuration transaction, disabled until an explicit
+physical-console invocation. It is not a production or inline policy
+install. Disconnect all three Ethernet cables physically, verify an
+interactive root login directly on the NanoPi, and retain the off-board
+backup. Web or SSH access is not a physical recovery console.
+
+The read-only preflight, invoked from the actual local console:
+
+```sh
+sh scripts/live-topology-guard.sh preflight /root/nikas-live-topology
+```
+
+It checks the observed board/release, permanent port identities, no
+physical link, existing UCI topology, absence of staged changes, available
+tools/services and boot order. It refuses to modify anything. Run the
+actual activation only after the owner separately approves the offline
+trial and preflight is successful:
+
+```sh
+sh scripts/live-topology-guard.sh activate /root/nikas-live-topology ISOLATED_CONSOLE_TRIAL
+```
+
+The unique journal persists the baseline and candidate, installs a
+verified early boot handler and independently armed 300-second procd
+timer before changing the five files. The procd respawn settings are verified; a restarted worker retains the original monotonic deadline. It restarts only the six named
+network/management services with bounded timeouts. If interrupted or a
+check fails, the guard restores known files and requests a controlled reboot;
+the next boot recovers pending state before network services start.
+If state or target contents are foreign/corrupt, it refuses rather than
+overwriting unrelated edits; finish recovery at the physical console.
+
+After APPLIED and ISOLATED_CANDIDATE_ACTIVE, plug only the isolated
+laptop into eth0; configure the laptop 192.0.2.2/30, with **no gateway,
+DNS or other routed connection on that interface**. Verify fresh SSH
+and authenticated LuCI at 192.0.2.1, then permit expiry. Do not import
+profiles, connect home cables, edit UCI or commit during this first run.
+After automatic restoration and reboot, reconnect the original cables
+and verify the original management and route before closing the journal
+from the physical console using the copied guard's close action. Retain
+closed evidence off-board as appropriate. Actual physical results must
+be recorded before any later live commit or inline routing.
