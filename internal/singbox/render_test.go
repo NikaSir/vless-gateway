@@ -102,3 +102,20 @@ func TestDomainEndpointUsesDirectBootstrapAndPreservesFingerprint(t *testing.T) 
 		}
 	}
 }
+
+func TestDirectDNSUsesNativeDialer(t *testing.T) {
+	b, err := Render(config.Runtime{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d Document
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	if d.DNS.Servers[0].Tag != "dns-direct" || d.DNS.Servers[0].Detour != "" {
+		t.Fatal("direct DNS must use its native dialer; an empty direct outbound detour prevents sing-box 1.12.22 startup")
+	}
+	if d.DNS.Servers[1].Detour != "vless-active" {
+		t.Fatal("encrypted DNS no longer follows active selector")
+	}
+}

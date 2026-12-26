@@ -1,6 +1,6 @@
 # NikaS VLESS Gateway
 
-Gateway foundation **1.0.0-beta003** for NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2 and sing-box 1.12.22. Routing policy 1.1 uses BLOCK → explicit PROXY → DIRECT after infrastructure exclusions; other IPv4 traffic follows Germany → Netherlands → DIRECT. The local list importer prepares supported VLESS/REALITY endpoints from saved lists or Xray profiles, including DNS hostnames and Chrome/Firefox TLS fingerprints; provider routing is never installed. The 1 GbE port is management only; NanoPi adds no SNAT/masquerade.
+Gateway foundation **1.0.0-beta004** for NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2 and sing-box 1.12.22. Routing policy 1.1 uses BLOCK → explicit PROXY → DIRECT after infrastructure exclusions; other IPv4 traffic follows Germany → Netherlands → DIRECT. The local list importer prepares supported VLESS/REALITY endpoints from saved lists or Xray profiles, including DNS hostnames and Chrome/Firefox TLS fingerprints; provider routing is never installed. The 1 GbE port is management only; NanoPi adds no SNAT/masquerade.
 
 ## Scope boundary
 

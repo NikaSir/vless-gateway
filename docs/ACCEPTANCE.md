@@ -1,4 +1,4 @@
-# Acceptance record — 1.0.0-beta003
+# Acceptance record — 1.0.0-beta004
 
 Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC roles, expected/actual result and pass/fail/untested for every check. Keep endpoint values and credentials out of shared evidence. Repository checks do not prove FriendlyWrt kernel/service behavior.
 
@@ -7,7 +7,7 @@ Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC ro
 - FriendlyWrt backup/package inventory retained; restore performed on the same NanoPi.
 - All three ports identified by link/MAC test; transit subnet has no overlap.
 - Keenetic reservation/return route and original UXG-Max WAN profile retained.
-- DIRECT, Germany and Netherlands each establish new HTTPS sessions with expected egress. The Dec 26 beta002 stand confirmed separate manual loopback SOCKS5 tests with fresh IPv4/Firefox profiles and cleanup; this does not accept beta003 hostname bootstrapping, TUN or failover.
+- DIRECT, Germany and Netherlands each establish new HTTPS sessions with expected egress. The Dec 26 beta002 stand confirmed separate manual loopback SOCKS5 tests with fresh IPv4/Firefox profiles and cleanup. The Dec 26 beta003 stand imported 17 of 21 profiles and established both hostname/Firefox SOCKS5 connections after removing the invalid direct DNS detour. The accepted correction must be verified in the beta004 package; TUN and failover remain untested.
 - Russian/non-Russian samples show expected split DNS and egress; DNS success alone is not routing evidence.
 - Management has no default route/forwarding; administrator SSH keys and API restrictions work.
 - Stopping/restarting gatewayd retains the confirmed Selector until new probes qualify a change.

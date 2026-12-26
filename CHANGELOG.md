@@ -4,6 +4,12 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta004] — bench candidate
+
+- Fix sing-box 1.12.22 runtime startup failure of the generated direct UDP DNS server: let its native direct dialer operate without the redundant direct detour. Encrypted DNS still follows the active selector.
+- Test real process startup and a local UDP DNS query with the pinned sing-box, not just syntax validation. No TUN, external traffic or provider credentials in this fixture.
+- Prior beta003 stand validation established both original hostname/Firefox connections with this correction applied to isolated SOCKS5 test files; beta004 and full TUN/failover still require on-device acceptance.
+
 ## [1.0.0-beta003] — bench candidate
 
 - Preserve DNS hostname endpoints and the provider-selected Chrome/Firefox TLS fingerprint for saved TCP/REALITY/Vision URI and Xray imports. Legacy files without a fingerprint retain Chrome. Hostname dial resolution uses the configured direct IPv4 DNS server, not the active VPN selector.

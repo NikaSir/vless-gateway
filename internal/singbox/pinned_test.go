@@ -199,3 +199,115 @@ func TestPinnedSelectorColdStartIgnoresPersistedChoice(t *testing.T) {
 		})
 	}
 }
+
+// Run the generated direct DNS server without TUN or a provider connection.
+// A real local UDP DNS exchange is required; 'sing-box check' alone misses
+// start-time errors such as detour to an empty direct outbound.
+func TestPinnedDirectDNSStartsAndAnswers(t *testing.T) {
+	binary := os.Getenv("SING_BOX_BIN")
+	if binary == "" {
+		t.Skip("pinned binary required in CI")
+	}
+	listen := func() *net.UDPConn {
+		c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+		if err != nil {
+			if os.Getenv("NIKAS_ALLOW_SOCKET_SKIP") == "1" && errors.Is(err, syscall.EPERM) {
+				t.Skip("local UDP socket creation denied; CI must run unskipped")
+			}
+			t.Fatal(err)
+		}
+		return c
+	}
+	upstream := listen()
+	defer upstream.Close()
+	inbound := listen()
+	port := inbound.LocalAddr().(*net.UDPAddr).Port
+	inbound.Close()
+	// One deterministic local DNS A response, no external traffic.
+	go func() {
+		buf := make([]byte, 512)
+		for {
+			n, peer, err := upstream.ReadFromUDP(buf)
+			if err != nil {
+				return
+			}
+			if n < 17 {
+				continue
+			}
+			end := 12
+			for end < n && buf[end] != 0 {
+				end += int(buf[end]) + 1
+			}
+			if end+5 > n {
+				continue
+			}
+			reply := append([]byte{}, buf[:end+5]...)
+			reply[2], reply[3] = 0x81, 0x80
+			reply[6], reply[7] = 0, 1
+			reply[8], reply[9], reply[10], reply[11] = 0, 0, 0, 0
+			reply = append(reply, 0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 192, 0, 2, 10)
+			_, _ = upstream.WriteToUDP(reply, peer)
+		}
+	}()
+	b, err := Render(config.Runtime{Settings: config.Settings{DirectResolver: "127.0.0.1", EncryptedResolver: "192.0.2.1", EncryptedServerName: "example.test"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var generated Document
+	if err = json.Unmarshal(b, &generated); err != nil {
+		t.Fatal(err)
+	}
+	dns := generated.DNS
+	dns.Servers[0].Server = "127.0.0.1"
+	dns.Servers[0].ServerPort = upstream.LocalAddr().(*net.UDPAddr).Port
+	dns.Rules = nil
+	dns.Final = "dns-direct"
+	doc := map[string]any{"dns": dns, "inbounds": []Inbound{{Type: "direct", Tag: "dns-in", Listen: "127.0.0.1", ListenPort: port}}, "outbounds": []Outbound{generated.Outbounds[0], generated.Outbounds[1], {Type: "direct", Tag: "vless-de"}, {Type: "direct", Tag: "vless-nl"}}, "route": map[string]any{"rules": []Rule{{Inbound: []string{"dns-in"}, Action: "hijack-dns"}}, "final": "vless-active"}}
+	payload, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "dns.json")
+	if err = os.WriteFile(path, payload, 0600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(binary, "run", "-c", path)
+	var log bytes.Buffer
+	cmd.Stderr = &log
+	if err = cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	waited := false
+	defer func() {
+		if !waited {
+			_ = cmd.Process.Kill()
+			<-done
+		}
+	}()
+	query := []byte{0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 7, 'e', 'x', 'a', 'm', 'p', 'l', 'e', 4, 't', 'e', 's', 't', 0, 0, 1, 0, 1}
+	conn, err := net.DialUDP("udp4", nil, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: port})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	for range 30 {
+		_ = conn.SetDeadline(time.Now().Add(100 * time.Millisecond))
+		_, _ = conn.Write(query)
+		reply := make([]byte, 512)
+		n, err := conn.Read(reply)
+		if err == nil && n >= 16 && bytes.Equal(reply[:2], query[:2]) && reply[3]&15 == 0 && bytes.Equal(reply[n-4:n], []byte{192, 0, 2, 10}) {
+			return
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	_ = cmd.Process.Kill()
+	// Wait before reading the process log; the deferred cleanup must not wait twice.
+	<-done
+	waited = true
+	if os.Getenv("NIKAS_ALLOW_SOCKET_SKIP") == "1" && strings.Contains(log.String(), "operation not permitted") {
+		t.Skip("local sing-box startup denied; CI must run unskipped")
+	}
+	t.Fatalf("direct DNS did not answer: %s", log.String())
+}

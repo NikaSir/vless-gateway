@@ -1,4 +1,4 @@
-# Routing policy 1.1 — beta003 bench candidate
+# Routing policy 1.1 — beta004 bench candidate
 
 The gateway is a dedicated NanoPi R5S, not an update to the upstream router. On first installation, verify the OS, sing-box with Clash API, three physical ports, existing topology, backup, console and bypass before applying anything. See DEPLOYMENT.md and ACCEPTANCE.md.
 
@@ -10,7 +10,7 @@ The initial Russian rule files remain pinned as in beta001; exact category-ads i
 
 ## Safe server-list import
 
-Keep saved provider exports in local root-only files (0600), not chat or Git. Supported: plain or base64-encoded lists of individual vless links, single Xray config/array of Xray configs containing compatible VLESS outbounds. The importer supports TCP/REALITY/Vision profiles with literal IPv4 addresses or valid ASCII DNS hostnames, Chrome (also the legacy default) and Firefox fingerprints, common key spellings, and disabled mux only. The hostname is preserved and the outbound bootstraps through the configured direct IPv4 DNS resolver, never the active VPN selector. Client routing rules do not gain a domain bypass; literal endpoint IP exclusions remain unchanged. It refuses IPv6 literals, incompatible transports (including gRPC), chaining, active multiplexing, unsupported fingerprints and unknown operational settings. Multi-user/multi-endpoint outbounds are not flattened. It does not import provider DNS, routing, inbounds, balancers, scripts or subscription URLs; no network requests are made. Profile labels are not assumed to be accurate location evidence.
+Keep saved provider exports in local root-only files (0600), not chat or Git. Supported: plain or base64-encoded lists of individual vless links, single Xray config/array of Xray configs containing compatible VLESS outbounds. The importer supports TCP/REALITY/Vision profiles with literal IPv4 addresses or valid ASCII DNS hostnames, Chrome (also the legacy default) and Firefox fingerprints, common key spellings, and disabled mux only. The hostname is preserved and the outbound bootstraps through the configured direct IPv4 DNS resolver, never the active VPN selector. The new UDP direct DNS server uses its native dialer (no detour to an empty direct outbound); encrypted DNS continues through the active selector. Client routing rules do not gain a domain bypass; literal endpoint IP exclusions remain unchanged. It refuses IPv6 literals, incompatible transports (including gRPC), chaining, active multiplexing, unsupported fingerprints and unknown operational settings. Multi-user/multi-endpoint outbounds are not flattened. It does not import provider DNS, routing, inbounds, balancers, scripts or subscription URLs; no network requests are made. Profile labels are not assumed to be accurate location evidence.
 
 Inspect one or more files (repeat --input, indices run across all files in order):
 
