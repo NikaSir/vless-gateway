@@ -126,3 +126,18 @@ the guard refuses and leaves evidence. Do not clear the journal or flush
 firewall. Use the independent console and verified off-board backup.
 The first device test must allow timeout and prove complete restoration;
 no actual live commit is implied by CI or a successful fixture test.
+
+## Beta013 DIRECT profile
+
+The separate DIRECT profile is identified and checksummed in the
+persistent live journal. Its timer is 600 seconds, with procd respawn
+retaining the original monotonic deadline. DIRECT commit is rejected
+even through fresh management SSH. Only the exact five-file scope is
+changed; the same proven beta012 restore/reboot/early recovery and close
+mechanism is reused. Keep the physical console connected; actual test
+peers must remain isolated and never connect an external uplink. If
+management access is lost, wait for the deadline or call rollback
+from the physical console. Restoration verifies the original bytes and
+owner/group/mode before reboot; verify new boot and old management before
+reconnecting the original WAN and LAN cables. No production installer
+or inline policy permission is changed.

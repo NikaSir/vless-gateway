@@ -5,6 +5,7 @@ set -eu
 umask 077
 die() { echo "$*" >&2; exit 1; }
 action=${1:-}; d=${2:-}; src=${3:-}
+case "$action" in prepare-direct|prepare-direct-uci) profile=direct;; *) profile=mgmt;; esac
 uid=$(id -u)
 parent=$(dirname "$d"); name=$(basename "$d")
 case "$parent" in /tmp|/root) ;; *) die 'Use private bench directory';; esac
@@ -51,6 +52,27 @@ config interface 'nikas_mgmt'
  option netmask '255.255.255.252'
  option delegate '0'
 
+UCI
+ if [ "$profile" = direct ]; then
+ cat >>"$d/candidate/network" <<'UCI'
+config interface 'nikas_up'
+ option device 'eth1'
+ option proto 'static'
+ option ipaddr '198.18.254.1'
+ option netmask '255.255.255.252'
+ option force_link '1'
+ option delegate '0'
+
+config interface 'nikas_down'
+ option device 'eth2'
+ option proto 'static'
+ option ipaddr '198.18.254.5'
+ option netmask '255.255.255.252'
+ option force_link '1'
+ option delegate '0'
+UCI
+ else
+ cat >>"$d/candidate/network" <<'UCI'
 config interface 'nikas_up'
  option device 'eth1'
  option proto 'none'
@@ -63,6 +85,7 @@ config interface 'nikas_down'
  option auto '0'
  option delegate '0'
 UCI
+ fi
  cat >"$d/candidate/firewall" <<'UCI'
 config defaults
  option input 'REJECT'
@@ -109,6 +132,32 @@ config rule
  option family 'ipv4'
  option target 'ACCEPT'
 UCI
+ if [ "$profile" = direct ]; then
+ cat >>"$d/candidate/firewall" <<'UCI'
+
+config rule 'nikas_direct_http'
+ option name 'Bench direct HTTP'
+ option src 'down'
+ option dest 'up'
+ option src_ip '198.18.254.6'
+ option dest_ip '198.18.254.2'
+ option proto 'tcp'
+ option dest_port '8080'
+ option family 'ipv4'
+ option target 'ACCEPT'
+
+config rule 'nikas_direct_icmp'
+ option name 'Bench direct ICMP'
+ option src 'down'
+ option dest 'up'
+ option src_ip '198.18.254.6'
+ option dest_ip '198.18.254.2'
+ option proto 'icmp'
+ list icmp_type 'echo-request'
+ option family 'ipv4'
+ option target 'ACCEPT'
+UCI
+ fi
  cat >"$d/candidate/dhcp" <<'UCI'
 config dnsmasq
  option port '0'
@@ -125,10 +174,39 @@ config dhcp 'nikas_down'
  option interface 'nikas_down'
  option ignore '1'
 UCI
+ if [ "$profile" = direct ]; then
+  # The routed test profile explicitly disables all router advertisements and
+  # DHCPv6/ND proxy services as well as DHCPv4. No default route or DNS server.
+  cat >"$d/candidate/dhcp" <<'UCI'
+config dnsmasq
+ option port '0'
+
+config dhcp 'nikas_mgmt'
+ option interface 'nikas_mgmt'
+ option ignore '1'
+ option ra 'disabled'
+ option dhcpv6 'disabled'
+ option ndp 'disabled'
+
+config dhcp 'nikas_up'
+ option interface 'nikas_up'
+ option ignore '1'
+ option ra 'disabled'
+ option dhcpv6 'disabled'
+ option ndp 'disabled'
+
+config dhcp 'nikas_down'
+ option interface 'nikas_down'
+ option ignore '1'
+ option ra 'disabled'
+ option dhcpv6 'disabled'
+ option ndp 'disabled'
+UCI
+ fi
  # Preserve service auth/TLS options; actual OpenWrt UCI is used on-device.
  cat "$d/baseline/dropbear" >"$d/candidate/dropbear"
  cat "$d/baseline/uhttpd" >"$d/candidate/uhttpd"
- if [ "$src" = /etc/config ] || [ "$action" = prepare-uci ]; then
+ if [ "$src" = /etc/config ] || [ "$action" = prepare-uci ] || [ "$action" = prepare-direct-uci ]; then
   command -v uci >/dev/null || die 'Actual UCI parser required'
   # Never ask UCI to commit one of the real package names: its default
   # delta search paths can remain active even with a custom savedir.
@@ -219,7 +297,7 @@ recover() {
  esac
 }
 case "$action" in
- prepare|prepare-uci)
+ prepare|prepare-uci|prepare-direct|prepare-direct-uci)
   source_check
   mkdir -m 700 "$d" || die 'Refusing existing journal'
   for sub in baseline candidate current; do mkdir -m 700 "$d/$sub"; done

@@ -12,11 +12,14 @@ recover_checked() (
  *) return 1;;
  esac
  [ -d "$selected" ] && [ ! -L "$selected" ] && [ "$(stat -c '%u:%a' "$selected")" = "$owner:700" ] || return 1
- for member in guard.sh guard.sha256 format; do
+ for member in guard.sh guard.sha256 format profile profile.sha256; do
   [ -f "$selected/$member" ] && [ ! -L "$selected/$member" ] && [ "$(stat -c '%u:%h' "$selected/$member")" = "$owner:1" ] || return 1
  done
  [ "$(stat -c %a "$selected/guard.sh")" = 700 ] || return 1
- grep -qx "NIKAS_LIVE_TOPOLOGY_V1_$selected_mode" "$selected/format" || return 1
+ (cd "$selected"; sha256sum profile) | cmp -s - "$selected/profile.sha256" || return 1
+ profile=$(cat "$selected/profile")
+ case "$profile" in mgmt|direct) ;; *) return 1;; esac
+ grep -qx "NIKAS_LIVE_TOPOLOGY_V2_${selected_mode}_$profile" "$selected/format" || return 1
  (cd "$selected"; sha256sum guard.sh) | cmp -s - "$selected/guard.sha256" || return 1
  /bin/sh "$selected/guard.sh" recover-boot "$selected"
 )

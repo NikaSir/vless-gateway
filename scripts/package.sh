@@ -11,7 +11,7 @@ mkdir -p "$stage/bin" "$stage/rules/generations/initial" "$repo/dist"
 cp dist/gatewayd dist/gatewayctl "$stage/bin/"
 cp -Rp openwrt config VERSION LICENSE "$stage/"
 mkdir -p "$stage/scripts/lib"
-cp scripts/install.sh scripts/preflight.sh scripts/backup.sh scripts/restore.sh scripts/doctor.sh scripts/bench-routes.sh scripts/bench-rollback-guard.sh scripts/bench-rollback-init scripts/bench-route-guard.sh scripts/bench-topology-guard.sh scripts/bench-host-recovery.sh scripts/bench-host-recovery-init scripts/live-topology-guard.sh scripts/live-topology-init "$stage/scripts/"
+cp scripts/install.sh scripts/preflight.sh scripts/backup.sh scripts/restore.sh scripts/doctor.sh scripts/bench-routes.sh scripts/bench-rollback-guard.sh scripts/bench-rollback-init scripts/bench-route-guard.sh scripts/bench-topology-guard.sh scripts/bench-host-recovery.sh scripts/bench-host-recovery-init scripts/live-topology-guard.sh scripts/live-topology-init scripts/direct-test-server.py "$stage/scripts/"
 cp scripts/lib/common.sh scripts/lib/services.sh scripts/lib/bench-http.sh "$stage/scripts/lib/"
 if [ -d docs ]; then cp -Rp docs "$stage/"; fi
 # Execution plans are developer artifacts, not device installation inputs.

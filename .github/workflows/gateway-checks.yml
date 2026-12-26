@@ -43,11 +43,12 @@ jobs:
           sh tests/openwrt/test_host_recovery_boot.sh
           sh tests/openwrt/test_live_topology_guard.sh
           sh tests/openwrt/test_live_topology_boot.sh
+          sh tests/openwrt/test_direct_transit_profile.sh
           uci_test=$(mktemp -d)
           sh tests/openwrt/fetch-uci-test-cli.sh "$uci_test"
           PATH="$uci_test:$PATH" sh tests/openwrt/test_topology_uci.sh
           PATH="$uci_test/fixture:$PATH" NIKAS_UCI_STAGED_TEST_DIR="$uci_test/staged" sh tests/openwrt/test_topology_uci.sh
-          rm -r "$uci_test"
+          echo "NIKAS_UCI_TEST_DIR=$uci_test" >> "$GITHUB_ENV"
           sh tests/install/test_preflight.sh
           sh tests/install/test_bench_gate.sh
           sh tests/install/test_backup_restore.sh
@@ -65,6 +66,8 @@ jobs:
           sudo env PATH="$PATH" SING_BOX_BIN="$SING_BOX_BIN" sh scripts/bench-routes.sh
           sudo env PATH="$PATH" SING_BOX_BIN="$SING_BOX_BIN" sh tests/openwrt/test_lab_watchdog.sh
           sudo env PATH="$PATH" SING_BOX_BIN="$SING_BOX_BIN" sh tests/openwrt/test_route_transaction.sh
+          sudo env PATH="$NIKAS_UCI_TEST_DIR:$PATH" sh tests/openwrt/test_direct_transit_kernel.sh
+          rm -r "$NIKAS_UCI_TEST_DIR"
       - name: Deterministic ARM64 archive
         id: package
         run: |

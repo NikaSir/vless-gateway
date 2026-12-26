@@ -1,6 +1,6 @@
 # NanoPi R5S deployment
 
-Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta012 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
+Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta013 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
 
 ## Preparation and MAC inventory
 
@@ -231,3 +231,67 @@ and verify the original management and route before closing the journal
 from the physical console using the copied guard's close action. Retain
 closed evidence off-board as appropriate. Actual physical results must
 be recorded before any later live commit or inline routing.
+
+## Beta013 isolated two-port DIRECT trial
+
+This profile is NOT production cutover. It does not configure a default
+gateway, NAT, provider secrets, TUN or DHCP/RA/DNS service. Use two
+independent wired test endpoints, preferably separate computers. Two
+addresses on one operating system are not proof of real physical transit.
+Use one device as an upstream synthetic HTTP server and one as a client.
+Maintain the already tested HDMI/USB physical local console and the
+verified off-board backup. A third independent NIC/endpoint permits
+simultaneous Ethernet management; otherwise verify management
+separately by temporarily moving one endpoint to the management port.
+
+| Interface | NanoPi address | Isolated test peer |
+|---|---|---|
+| eth0 management | 192.0.2.1/30 | 192.0.2.2/30 |
+| eth1 upstream | 198.18.254.1/30 | 198.18.254.2/30 |
+| eth2 downstream | 198.18.254.5/30 | 198.18.254.6/30 |
+
+On each peer use only a temporary static address and a host route,
+not a default gateway. Upstream: route 198.18.254.6/32 via 198.18.254.1.
+Downstream: route 198.18.254.2/32 via 198.18.254.5. No address or route
+is to be applied on a working network. Disconnect test endpoints from
+other routed networks if practical, and never enable forwarding on
+them. The admin peer needs no additional route.
+
+From the actual local physical console with all Ethernet cables unplugged,
+verify the same read-only preflight as beta012:
+
+```sh
+sh scripts/live-topology-guard.sh preflight /root/nikas-live-topology
+```
+
+Only after separate owner authorization for the physical DIRECT trial:
+
+```sh
+sh scripts/live-topology-guard.sh activate-direct /root/nikas-live-topology ISOLATED_DIRECT_TRIAL
+```
+
+Wait for APPLIED and ISOLATED_DIRECT_ACTIVE. Only then connect isolated
+test endpoints, NEVER the home uplink. The timer gives up to 600 seconds
+from arming, not from cable connection. On the upstream device, with
+the bench address active, run the packaged Python 3 synthetic server:
+
+```sh
+python3 direct-test-server.py
+```
+
+It listens only on 198.18.254.2 ports 8080 and 8081, serves constant text
+and does not read local files. It prints the actual client source address.
+On the downstream test peer, ping 198.18.254.2 and request
+http://198.18.254.2:8080/ (expect NIKAS_DIRECT_OK; server source must be
+198.18.254.6). Port 8081 must fail across the router even though
+the upstream server is listening. A new reverse ICMP request must also
+fail. For data-side management denial, temporarily add a host route to
+192.0.2.1 via the respective peer gateway and verify no SSH, HTTP or
+HTTPS connection. Remove temporary routes/addresses afterwards.
+
+No DIRECT profile commit is available. The first run always expires and
+restores the original configuration. Do not attach home cables until
+STATE=rolledback, FILES=BASELINE and the new boot is verified. Recovery
+uses the same physical console and close action as beta012. The
+management-only activate action retains its verified 300-second
+duration; DIRECT uses 600 seconds.

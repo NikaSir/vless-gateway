@@ -91,7 +91,7 @@ recover() {
  esac
 }
 case "$action" in
- prepare|prepare-uci)
+ prepare|prepare-uci|prepare-direct|prepare-direct-uci)
   source_check
   generator="$(dirname "$0")/bench-topology-guard.sh"
   regular "$generator" || die 'Missing topology generator'

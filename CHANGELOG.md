@@ -4,6 +4,12 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta013] — isolated scoped DIRECT transit candidate
+
+- Preserve the successful beta012 management-only profile, add isolated static addresses on both data ports and exact IPv4 ICMP/TCP 8080 forwarding from a designated downstream host to a designated upstream host; no NAT/default route/DHCP/RA/DNS service.
+- Bind explicit DIRECT profile identity to the protected journal and 600-second independent timer; refuse all direct-profile commits, preserve console/early boot recovery and actual rollback.
+- Add packaged constant-response upstream test server, exact UCI contract assertions and isolated real kernel nft model tests for positive forwarding, original source, scope, management isolation and IPv6 denial. Actual physical forwarding and production inline policy remain separate gates.
+
 ## [1.0.0-beta012] — isolated live management trial candidate
 
 - Require exact NanoPi board/firmware and port identity, actual physical console, disconnected cables, original UCI shape and empty staged edits before separate activation.

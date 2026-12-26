@@ -133,8 +133,11 @@ deadline_ok() {
 }
 check() {
  private_dir "$d" || die 'Private journal required'
- for f in format state guard.sh guard.sha256 lock baseline.sha256 candidate.sha256; do regular "$d/$f" || die 'Bad journal member'; done
- grep -qx "NIKAS_LIVE_TOPOLOGY_V1_$mode" "$d/format" || die 'Wrong journal format'
+ for f in format profile profile.sha256 state guard.sh guard.sha256 lock baseline.sha256 candidate.sha256; do regular "$d/$f" || die 'Bad journal member'; done
+ (cd "$d"; sha256sum profile) | cmp -s - "$d/profile.sha256" || die 'Corrupt profile'
+ profile=$(cat "$d/profile")
+ case "$profile" in mgmt|direct) ;; *) die 'Invalid journal profile';; esac
+ grep -qx "NIKAS_LIVE_TOPOLOGY_V2_${mode}_$profile" "$d/format" || die 'Wrong journal format'
  (cd "$d"; sha256sum guard.sh) | cmp -s - "$d/guard.sha256" || die 'Corrupt guard'
  for sub in baseline candidate; do
   private_dir "$d/$sub" || die 'Unsafe journal subtree'
@@ -220,6 +223,20 @@ runtime_validate() {
  printf '%s\n' "$rules" | grep -F 'Bench laptop SSH and LuCI' >/dev/null || die 'Management firewall rule missing'
  dispatch=$(nft list chain inet fw4 input) || die 'Firewall input chain missing'
  printf '%s\n' "$dispatch" | grep -E 'iifname "eth0" jump input_mgmt' >/dev/null || die 'Management firewall interface missing'
+ if [ "$profile" = direct ]; then
+  ip -4 addr show dev eth1 | grep -q 'inet 198\.18\.254\.1/30 ' || die 'Upstream test address missing'
+  ip -4 addr show dev eth2 | grep -q 'inet 198\.18\.254\.5/30 ' || die 'Downstream test address missing'
+  [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] || die 'IPv4 forwarding disabled'
+  forward_rules=$(nft list chain inet fw4 forward_down) || die 'DIRECT forward chain missing'
+  printf '%s\n' "$forward_rules" | grep -F 'Bench direct HTTP' | grep -F '198.18.254.6' | grep -F '198.18.254.2' | grep -F '8080' >/dev/null || die 'Scoped DIRECT HTTP rule missing'
+  printf '%s\n' "$forward_rules" | grep -F 'Bench direct ICMP' | grep -F '198.18.254.6' | grep -F '198.18.254.2' >/dev/null || die 'Scoped DIRECT ICMP rule missing'
+  fwd=$(nft list chain inet fw4 forward) || die 'Forward dispatch missing'
+  printf '%s\n' "$fwd" | grep -E 'iifname "eth2" jump forward_down' >/dev/null || die 'DIRECT ingress dispatch missing'
+  all_rules=$(nft list table inet fw4) || die 'Cannot inspect live firewall'
+  if printf '%s\n' "$all_rules" | grep -Eq '(^|[[:space:]])(masquerade|snat)([[:space:]]|$)'; then
+   die 'Unexpected NAT rule in isolated DIRECT trial'
+  fi
+ fi
 }
 fresh_management() {
  [ -n "${SSH_CONNECTION:-}" ] && [ -n "${SSH_TTY:-}" ] || die 'Fresh management SSH required'
@@ -244,13 +261,22 @@ restart_services() {
 }
 case "$action" in
  preflight) live_preflight;;
- prepare-live|prepare-fixture|prepare-fixture-uci)
-  case "$action:$mode" in prepare-live:live) live_preflight; source=/etc/config;; prepare-fixture:fixture|prepare-fixture-uci:fixture) source=$arg;; *) die 'Mode mismatch';; esac
+ prepare-live|prepare-live-direct|prepare-fixture|prepare-fixture-uci|prepare-fixture-direct|prepare-fixture-direct-uci)
+  case "$action:$mode" in
+   prepare-live:live|prepare-live-direct:live) live_preflight; source=/etc/config;;
+   prepare-fixture:fixture|prepare-fixture-uci:fixture|prepare-fixture-direct:fixture|prepare-fixture-direct-uci:fixture) source=$arg;;
+   *) die 'Mode mismatch';;
+  esac
+  case "$action" in *-direct|*-direct-uci) profile=direct;; *) profile=mgmt;; esac
   generator="$(dirname "$0")/bench-host-recovery.sh"; regular "$generator" || die 'Missing snapshot generator'
   tmp=$(mktemp -d /tmp/nikas-host-recovery-bench-XXXXXX); rmdir "$tmp"
   trap 'rm -rf "$tmp"' EXIT HUP INT TERM
-  generator_action=prepare
-  [ "$action" != prepare-fixture-uci ] || generator_action=prepare-uci
+  case "$action" in
+   prepare-live-direct|prepare-fixture-direct) generator_action=prepare-direct;;
+   prepare-fixture-direct-uci) generator_action=prepare-direct-uci;;
+   prepare-fixture-uci) generator_action=prepare-uci;;
+   *) generator_action=prepare;;
+  esac
   sh "$generator" "$generator_action" "$tmp" "$source"
   mkdir -m 700 "$d" || die 'Existing journal; inspect and close before another trial'
   for sub in baseline candidate; do mkdir -m 700 "$d/$sub"; done
@@ -270,7 +296,8 @@ case "$action" in
    no_staged
   fi
   matches baseline || die 'Source changed during preparation'
-  atom state prepared; atom format "NIKAS_LIVE_TOPOLOGY_V1_$mode"
+  atom profile "$profile"; (cd "$d"; sha256sum profile) >"$d/profile.sha256"
+  atom state prepared; atom format "NIKAS_LIVE_TOPOLOGY_V2_${mode}_$profile"
   echo LIVE_PREPARED;;
  arm)
   lock
@@ -279,7 +306,7 @@ case "$action" in
   atom state armed; echo ARMED;;
  timer)
   lock
-  case "$mode:$arg" in live:300|fixture:10) ;; *) die 'Invalid deadline';; esac
+  case "$mode:$profile:$arg" in live:mgmt:300|live:direct:600|fixture:mgmt:10|fixture:direct:10) ;; *) die 'Invalid deadline';; esac
   case "$state" in
    committed|rolledback) echo TIMER_CLOSED; exit 0;;
    armed|applying|applied|restoring|reboot-pending) ;;
@@ -311,6 +338,7 @@ case "$action" in
   atom state applied; echo APPLIED;;
  commit)
   lock
+  [ "$profile" = mgmt ] || die 'DIRECT trial cannot be committed'
   if [ "$mode" = live ]; then
    [ "$arg" = CONFIRM_ISOLATED_MANAGEMENT ] || die 'Explicit isolated management confirmation required'
    fresh_management; no_staged; hook_ok || die 'Missing recovery hook'; timer_running || die 'No running procd timer'
@@ -330,17 +358,21 @@ case "$action" in
   if matches baseline; then echo FILES=BASELINE
   elif matches candidate; then echo FILES=CANDIDATE
   else known_target; echo FILES=PARTIAL; fi;;
- activate)
-  [ "$arg" = ISOLATED_CONSOLE_TRIAL ] || die 'Separate isolated console authorization required'
+ activate|activate-direct)
+  case "$action:$arg" in
+   activate:ISOLATED_CONSOLE_TRIAL) prep=prepare-live; duration=300;;
+   activate-direct:ISOLATED_DIRECT_TRIAL) prep=prepare-live-direct; duration=600;;
+   *) die 'Separate isolated console authorization required';;
+  esac
   live_preflight
   if ! { absent "$hook" && absent "$link" && absent "$d"; }; then die 'Existing hook or journal; inspect before activation'; fi
   listing=$(ubus call service list "{\"name\":\"$service\"}") || die 'Cannot inspect service registry'
   if printf '%s\n' "$listing" | grep -q "\"$service\""; then die 'Timer already exists'; fi
-  sh "$0" prepare-live "$d"
+  sh "$0" "$prep" "$d"
   cp "$d/live-topology-init" "$hook"; chmod 755 "$hook"
   "$hook" enable; hook_ok || die 'Boot hook registration failed'; sync
   sh "$d/guard.sh" arm "$d"
-  if ! ubus call service set "{\"name\":\"$service\",\"instances\":{\"timer\":{\"command\":[\"/bin/sh\",\"$d/guard.sh\",\"timer\",\"$d\",\"300\"],\"respawn\":[\"3600\",\"2\",\"5\"]}}}"; then
+  if ! ubus call service set "{\"name\":\"$service\",\"instances\":{\"timer\":{\"command\":[\"/bin/sh\",\"$d/guard.sh\",\"timer\",\"$d\",\"$duration\"],\"respawn\":[\"3600\",\"2\",\"5\"]}}}"; then
    sh "$d/guard.sh" rollback "$d"; die 'Cannot register timer'
   fi
   i=0
@@ -349,7 +381,11 @@ case "$action" in
   done
   timer_running || { sh "$d/guard.sh" rollback "$d"; die 'Timer not running'; }
   if ! sh "$d/guard.sh" apply "$d"; then sh "$d/guard.sh" rollback "$d"; die 'Candidate failed'; fi
-  echo 'ISOLATED_CANDIDATE_ACTIVE: connect only the test laptop to eth0';;
+  if [ "$action" = activate-direct ]; then
+   echo 'ISOLATED_DIRECT_ACTIVE: connect only isolated test endpoints, never home network'
+  else
+   echo 'ISOLATED_CANDIDATE_ACTIVE: connect only the test laptop to eth0'
+  fi;;
  close)
   [ "$mode" = live ] || die 'Live close only'
   local_console; lock

@@ -1,4 +1,4 @@
-# Acceptance record — 1.0.0-beta012
+# Acceptance record — 1.0.0-beta013
 
 Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC roles, expected/actual result and pass/fail/untested for every check. Keep endpoint values and credentials out of shared evidence. Repository checks do not prove FriendlyWrt kernel/service behavior.
 
@@ -167,3 +167,50 @@ Physical acceptance (first trial **do not commit**):
 
 Production installer and policy activation remain blocked. No home
 network changes or cutover are authorized by beta012 itself.
+
+### Beta013 scoped isolated physical DIRECT transit
+
+On 26 December 2026 stock beta012 was tested on the actual device.
+Interactive HDMI/USB keyboard root console, physical disconnection,
+LIVE_PREFLIGHT_OK, APPLIED and ISOLATED_CANDIDATE_ACTIVE were observed.
+Fresh authenticated SSH and the LuCI login page worked over a direct
+laptop cable to eth0. No commit was attempted. Timer expiry independently
+restored the real five files and rebooted. STATE=rolledback,
+FILES=BASELINE, BOOT_CHANGED and BOOT_RECOVERY_OK were confirmed;
+original SSH, authenticated original LuCI, default route and two expected
+nft tables returned after recabling. CLOSED_RESTORED and removal of the
+laptop temporary address confirmed cleanup. This qualifies management
+and actual rollback, not transit or VPN.
+
+Beta013 extends the same guard with a separately identified DIRECT
+profile, static test subnets on eth1/eth2, scoped IPv4 forwarding only,
+no NAT, default gateway, DHCP/RA/DNS or live commit. Management-only
+candidate bytes remain unchanged; DIRECT profile identity is checksummed
+in the journal and its ten-minute timer is independently supervised.
+DIRECT_TRANSIT_PROFILE_OK, DIRECT_TRANSIT_REAL_UCI_OK and
+UCI_STAGED_EDIT_UNCHANGED cover rollback, commit refusal, profile
+corruption, candidate semantics, auth and metadata preservation.
+DIRECT_NO_NAT_OK, DIRECT_SCOPE_OK, DIRECT_MANAGEMENT_ISOLATED,
+DIRECT_IPV6_MODEL_BLOCKED and DIRECT_KERNEL_MODEL_HOST_UNCHANGED exercise
+an isolated real kernel nft model derived from the parsed UCI; this is
+not the actual FriendlyWrt fw4 ruleset or physical forwarding.
+
+Physical acceptance (separate approval required):
+- All cables initially unplugged, independent physical console,
+  exact board/preflight, original backup, validated startup and armed
+  rollback before applying the constrained DIRECT profile.
+- Two physically independent test endpoints on eth1 and eth2, static
+  bench addresses/routes, no default or external link. Probe fresh
+  HTTP/8080 and ICMP from downstream; upstream server logs the original
+  downstream address (not the gateway). Confirm TCP/8081 is listening
+  upstream but denied from downstream, reverse new sessions denied,
+  management inaccessible via either data port, IPv6 forwarding denied.
+- Verify independent eth0 SSH and LuCI, temporarily using an independent
+  admin endpoint or by moving a test laptop after transit has been
+  verified. The trifold concurrent test requires a third independent
+  Ethernet NIC/endpoint; do not infer it from sequential tests.
+- No commit: allow expiry, disconnect both isolated data cables before
+  reconnecting original topology, verify byte/metadata baseline, new
+  boot ID, original management, route and firewall, close the journal.
+- Production addresses, upstream return route, actual inline DIRECT,
+  VLESS policy, failover and soak remain separate future gates.
