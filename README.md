@@ -1,6 +1,6 @@
 # NikaS VLESS Gateway
 
-Gateway foundation **1.0.0-beta006** for NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2 and sing-box 1.12.22. Routing policy 1.1 uses BLOCK → explicit PROXY → DIRECT after infrastructure exclusions; other IPv4 traffic follows Germany → Netherlands → DIRECT. The local list importer prepares supported VLESS/REALITY endpoints from saved lists or Xray profiles, including DNS hostnames and Chrome/Firefox TLS fingerprints; provider routing is never installed. The 1 GbE port is management only; NanoPi adds no SNAT/masquerade.
+Gateway foundation **1.0.0-beta007** for NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2 and sing-box 1.12.22. Routing policy 1.1 uses BLOCK → explicit PROXY → DIRECT after infrastructure exclusions; other IPv4 traffic follows Germany → Netherlands → DIRECT. The local list importer prepares supported VLESS/REALITY endpoints from saved lists or Xray profiles, including DNS hostnames and Chrome/Firefox TLS fingerprints; provider routing is never installed. The 1 GbE port is management only; NanoPi adds no SNAT/masquerade.
 
 ## Scope boundary
 
@@ -53,4 +53,4 @@ tests/
 .github/workflows/
 ```
 
-Beta006 is a bench-only safety candidate: generated TUN never configures the host firewall or routes. Run `sh scripts/bench-routes.sh` as root on the separate NanoPi. The lab creates three private network namespaces, exercises explicit destination-scoped routing, checks management and DIRECT recovery after SIGKILL, and removes its namespaces with an independent timer. Live topology application and inline policy installation are intentionally blocked; the production route backend remains unaccepted.
+Beta007 is a bench-only safety candidate: generated TUN never configures the host firewall or routes. Run `sh scripts/bench-routes.sh` as root on the separate NanoPi. The lab creates three private network namespaces, exercises explicit destination-scoped routing, checks management and DIRECT recovery after SIGKILL, and removes its namespaces with an independent timer. Live topology application and inline policy installation are intentionally blocked; the production route backend remains unaccepted.

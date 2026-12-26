@@ -36,6 +36,7 @@ jobs:
           python scripts/check_contracts.py
           shellcheck scripts/*.sh scripts/lib/*.sh openwrt/etc/init.d/* openwrt/usr/libexec/* openwrt/etc/hotplug.d/iface/* tests/openwrt/*.sh tests/install/*.sh tests/package/*.sh
           sh tests/openwrt/check_overlay.sh
+          sh tests/openwrt/test_lab_http_fixture.sh
           sh tests/install/test_preflight.sh
           sh tests/install/test_bench_gate.sh
           sh tests/install/test_backup_restore.sh

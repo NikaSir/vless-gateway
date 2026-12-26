@@ -4,6 +4,12 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta007] — bench compatibility correction
+
+- Make only the synthetic lab HTTP response file mode 0644, keeping its parent directories private. FriendlyWrt uhttpd rejects mode 0600; Python HTTP server did not exercise this check. Add mode/body regression and package the fixture helper.
+- The temporary beta006 correction on physical NanoPi produced all five expected markers; beta007 itself still requires a repeat run. Retain all live topology and policy gates.
+- Document the next offline commissioning gate; no production routing change.
+
 ## [1.0.0-beta006] — isolated bench candidate
 
 - Disable sing-box auto_route and auto_redirect in generated TUN configuration. On FriendlyWrt, sing-tun v0.7.11 writes an OpenWrt fw4 include and reloads the firewall; the rejected beta005 trial lost SSH and left persistent rules after reboot. Exact loss-of-management cause remains unproven.

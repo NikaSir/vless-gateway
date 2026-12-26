@@ -27,7 +27,7 @@ while [ "$#" -gt 0 ]; do
  esac
 done
 case "$stage" in direct|policy) ;; *) printf '%s\n' 'Invalid stage' >&2; exit 1;; esac
-# beta006 cannot be used to silently activate unaccepted inline policy.
+# beta007 cannot be used to silently activate unaccepted inline policy.
 [ "$stage" != policy ] || { printf '%s\n' 'inline policy is blocked pending bench acceptance' >&2; exit 1; }
 if [ "$apply_network" = 1 ] && [ "$system_root" = / ]; then
  printf '%s\n' 'live topology application is blocked pending bench acceptance' >&2; exit 1

@@ -3,6 +3,9 @@
 # network, fw4 reload or provider credential is used. Linux/OpenWrt iproute2.
 set -eu
 umask 077
+script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
+# shellcheck source=scripts/lib/bench-http.sh
+. "$script_dir/lib/bench-http.sh"
 [ "$(id -u)" = 0 ] || { echo 'Root required' >&2; exit 1; }
 box=${SING_BOX_BIN:-sing-box}
 case ${NIKAS_LAB_DEADLINE:-60} in 10|20|30|60) ;; *) echo 'Invalid lab deadline' >&2; exit 1;; esac
@@ -72,7 +75,7 @@ ip -n "$r" route add default via 198.18.254.10
 # Simulated upstream returns the client's un-NATed DIRECT traffic.
 ip -n "$u" route add 198.18.254.0/30 via 198.18.254.9
 ip netns exec "$r" sysctl -w net.ipv4.ip_forward=1 >/dev/null
-mkdir "$work/www"; printf '%s\n' NIKAS_LAB_OK > "$work/www/index.html"
+prepare_lab_http_fixture "$work"
 if command -v uhttpd >/dev/null; then
  ip netns exec "$u" uhttpd -f -h "$work/www" -p 198.18.254.10:8080 > "$work/http.log" 2>&1 & http=$!
 else

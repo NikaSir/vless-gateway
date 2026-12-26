@@ -1,6 +1,6 @@
 # NanoPi R5S deployment
 
-Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta006 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
+Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta007 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
 
 ## Preparation and MAC inventory
 
@@ -24,7 +24,7 @@ sing-box version
 bin/gatewayctl --config-root /root/nikas-prepared preflight
 ```
 
-Expected: 1.0.0-beta006, sing-box 1.12.22 with with_clash_api, and preflight validated. Hardware, overlap or reserved-resource errors stop deployment. The private sing-box DNS listener is now 127.0.0.1:15353 (TCP and UDP), forwarded first by dnsmasq and checked by gatewayd; multicast DNS on 5353 remains untouched. Live preflight briefly probes both bind protocols and refuses an occupied port, including managed upgrades; review and stop only the owned gateway service during a separately authorized maintenance window if needed, never an unrelated service. An inventory-file simulation is not live socket evidence. No live configuration changed; rollback here is to leave the current system in service.
+Expected: 1.0.0-beta007, sing-box 1.12.22 with with_clash_api, and preflight validated. Hardware, overlap or reserved-resource errors stop deployment. The private sing-box DNS listener is now 127.0.0.1:15353 (TCP and UDP), forwarded first by dnsmasq and checked by gatewayd; multicast DNS on 5353 remains untouched. Live preflight briefly probes both bind protocols and refuses an occupied port, including managed upgrades; review and stop only the owned gateway service during a separately authorized maintenance window if needed, never an unrelated service. An inventory-file simulation is not live socket evidence. No live configuration changed; rollback here is to leave the current system in service.
 
 Prepare local files:
 
@@ -34,11 +34,11 @@ sh scripts/install.sh --config-dir /root/nikas-prepared --secrets-file /root/nik
 
 Expected: a timestamped backup and exact restore command, validated config, and /etc/nikas-vless/network-plan/. Save the printed rollback command locally and inspect the plan. Existing secrets are preserved; independent API/Clash tokens are generated locally.
 
-## Beta006 isolated route acceptance only
+## Beta007 isolated route acceptance only
 
 The beta005 on-device auto_route/auto_redirect trial lost SSH. Source review of sing-tun v0.7.11 and physical inspection confirmed a persistent OpenWrt include (`/etc/nftables.d/0-sing-box-auto-redirect.nft`) plus four fw4 rules survived reboot. This proves an incomplete cleanup; the exact cause of the lockout was not captured. The file was moved to a local recovery backup and a clean reboot verified no test rules. Do not repeat host auto_redirect, clone fw4 into a network namespace (the filesystem is still shared), or reload fw4 from an unprotected SSH trial.
 
-Beta006 generates a TUN without auto_route or auto_redirect. It blocks live `--apply-network` and policy installation until an explicit production route backend and management rollback have been accepted. Do not upgrade a working gateway with this bench build. The prior installation runbooks are not authorization to apply policy. For this stage, extract the candidate into a new private `/tmp` directory, verify its hash and version, and run only:
+Beta007 generates a TUN without auto_route or auto_redirect. It blocks live `--apply-network` and policy installation until an explicit production route backend and management rollback have been accepted. Do not upgrade a working gateway with this bench build. The prior installation runbooks are not authorization to apply policy. For this stage, extract the candidate into a new private `/tmp` directory, verify its hash and version, and run only:
 
 ```sh
 sh scripts/bench-routes.sh
@@ -47,3 +47,30 @@ sh scripts/bench-routes.sh
 This test creates only private network namespaces (client/router/upstream), using synthetic IPv4 addresses and local HTTP, without provider data or a physical interface. An independent 60-second deadline removes the namespaces even if the orchestrator dies. It applies a single destination-scoped IPv4 rule to the virtual data ingress, verifies a real TUN route and management traffic, kills sing-box and verifies new DIRECT sessions, and compares host routes/rules/nft table names. Expected: BEFORE_DIRECT_OK, DURING_TUN_OK, CHILD_FAILURE_DIRECT_OK, AFTER_DIRECT_OK, HOST_UNCHANGED. CI also kills the orchestrator to check the independent watchdog. No inline production behavior is accepted by these checks.
 
 Do not proceed to inline DIRECT or policy until the management access design, separate timed rollback, and physical bypass have been independently verified and specifically approved. Preserve the existing working Keenetic configuration and PR state.
+
+## Next gate: offline physical management and rollback qualification
+
+No production configuration or cables need to change for preparation. The
+current bench uses the LAN bridge for SSH; it is not the final management
+port. Record MAC/link mapping for all three ports and check the proposed
+management and transit subnets against the existing LAN, WAN, VPN and VLAN
+routes. Reserve addresses only in the commissioning plan until approved.
+
+Before any host routing trial:
+
+1. Prove an independent management path (local serial console or a physically
+   separate management port and laptop), including recovery without the data
+   path. Keep the existing SSH session and a physical bypass procedure.
+2. Keep the working Keenetic and downstream router configuration unchanged.
+   Store a persistent, validated backup and local recovery instructions; the
+   prior /tmp evidence disappeared on reboot. Validate the recovery path on
+   the isolated bench before trusting it on the live appliance.
+3. Design an explicit owned route table/rule backend, not sing-box OpenWrt
+   auto_redirect. It must leave the management and local-subnet paths alone,
+   add scoped IPv4 rules last, remove only owned objects, and provide timed
+   rollback independent of the controlling shell. Test both SIGKILL and loss
+   of connectivity; a namespace watchdog is not proof of host rollback.
+4. Only after separate approval, test isolated physical data links with
+   independent management and rollback armed, then consider inline DIRECT.
+   Verify DNS, tunnel failure, new sessions, IPv6 handling and recovery;
+   never count the synthetic HTTP result as real VLESS egress.

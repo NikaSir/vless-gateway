@@ -1,4 +1,4 @@
-# Routing policy 1.1 — beta006 bench candidate
+# Routing policy 1.1 — beta007 bench candidate
 
 The gateway is a dedicated NanoPi R5S, not an update to the upstream router. On first installation, verify the OS, sing-box with Clash API, three physical ports, existing topology, backup, console and bypass before applying anything. See DEPLOYMENT.md and ACCEPTANCE.md.
 
