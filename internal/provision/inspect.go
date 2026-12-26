@@ -4,9 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/NikaSir/vless-gateway/internal/config"
+	"net"
 	"os/exec"
 	"runtime"
+	"strconv"
 	"strings"
+	"syscall"
 )
 
 func Inspect(ctx context.Context) (Inventory, error) {
@@ -99,5 +103,31 @@ func Inspect(ctx context.Context) (Inventory, error) {
 			i.NFTTables = append(i.NFTTables, v.Table.Family+" "+v.Table.Name)
 		}
 	}
+	i.DNSPortBusy, e = probeDNSPort(net.JoinHostPort("127.0.0.1", strconv.Itoa(config.LocalDNSPort)))
+	if e != nil {
+		return i, e
+	}
 	return i, nil
+}
+
+// Probe the exact TCP and UDP bind that sing-box needs. The sockets are closed
+// immediately; no server or service is started and no existing service is killed.
+func probeDNSPort(address string) (bool, error) {
+	u, e := net.ListenPacket("udp4", address)
+	if errors.Is(e, syscall.EADDRINUSE) {
+		return true, nil
+	}
+	if e != nil {
+		return false, errors.New("local DNS port probe failed")
+	}
+	defer u.Close()
+	t, e := net.Listen("tcp4", address)
+	if errors.Is(e, syscall.EADDRINUSE) {
+		return true, nil
+	}
+	if e != nil {
+		return false, errors.New("local DNS port probe failed")
+	}
+	defer t.Close()
+	return false, nil
 }

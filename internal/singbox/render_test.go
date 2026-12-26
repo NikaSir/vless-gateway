@@ -119,3 +119,17 @@ func TestDirectDNSUsesNativeDialer(t *testing.T) {
 		t.Fatal("encrypted DNS no longer follows active selector")
 	}
 }
+
+func TestLocalDNSPortDoesNotCollideWithMDNS(t *testing.T) {
+	b, err := Render(config.Runtime{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d Document
+	if err = json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	if d.Inbounds[1].Listen != "127.0.0.1" || d.Inbounds[1].ListenPort != 15353 {
+		t.Fatal("wrong local DNS listener")
+	}
+}

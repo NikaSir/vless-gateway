@@ -1,6 +1,6 @@
 # NanoPi R5S deployment
 
-Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta004 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
+Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta005 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
 
 ## Preparation and MAC inventory
 
@@ -24,7 +24,7 @@ sing-box version
 bin/gatewayctl --config-root /root/nikas-prepared preflight
 ```
 
-Expected: 1.0.0-beta004, sing-box 1.12.22 with with_clash_api, and preflight validated. Hardware, overlap or reserved-resource errors stop deployment. No live configuration changed; rollback here is to leave the current system in service.
+Expected: 1.0.0-beta005, sing-box 1.12.22 with with_clash_api, and preflight validated. Hardware, overlap or reserved-resource errors stop deployment. The private sing-box DNS listener is now 127.0.0.1:15353 (TCP and UDP), forwarded first by dnsmasq and checked by gatewayd; multicast DNS on 5353 remains untouched. Live preflight briefly probes both bind protocols and refuses an occupied port, including managed upgrades; review and stop only the owned gateway service during a separately authorized maintenance window if needed, never an unrelated service. An inventory-file simulation is not live socket evidence. No live configuration changed; rollback here is to leave the current system in service.
 
 Prepare local files:
 

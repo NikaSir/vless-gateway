@@ -98,3 +98,10 @@ func TestDaemonProviderDoesNotInventInternetOrResetRoute(t *testing.T) {
 	}
 	_ = model.Starting
 }
+
+func TestProviderChecksGatewayDNSNotMDNS(t *testing.T) {
+	p := newGatewayProvider(nil, nil, config.Runtime{Root: t.TempDir()})
+	if p.LocalDNS != "127.0.0.1:15353" {
+		t.Fatal("health probe still targets mDNS port")
+	}
+}

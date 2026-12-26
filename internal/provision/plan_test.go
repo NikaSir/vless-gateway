@@ -1,6 +1,7 @@
 package provision
 
 import (
+	"encoding/json"
 	"github.com/NikaSir/vless-gateway/internal/config"
 	"os"
 	"strings"
@@ -64,8 +65,29 @@ func TestPlanNoNATAndIsolatedManagement(t *testing.T) {
 		t.Fatal("wrong addresses")
 	}
 	dns := string(files["etc/config/dhcp"])
-	if !strings.Contains(dns, "strictorder '1'") || strings.Index(dns, "127.0.0.1#5353") > strings.Index(dns, "192.168.1.1") {
+	if !strings.Contains(dns, "strictorder '1'") || !strings.Contains(dns, "127.0.0.1#15353") || strings.Index(dns, "127.0.0.1#15353") > strings.Index(dns, "192.168.1.1") {
 		t.Fatal("DNS fallback order")
 	}
 	_ = os.ErrNotExist
+}
+
+func TestPreflightRejectsBusyDNSPort(t *testing.T) {
+	s, h, i := fixture(t)
+	if err := json.Unmarshal([]byte(`{"dns_port_busy":true}`), &i); err != nil {
+		t.Fatal(err)
+	}
+	for _, owned := range []bool{false, true} {
+		if _, err := Build(s, h, i, owned); err == nil || !strings.Contains(err.Error(), "DNS port") {
+			t.Fatal("busy DNS port accepted")
+		}
+	}
+}
+func TestPackagedDNSForwarderAgreesWithPlan(t *testing.T) {
+	b, err := os.ReadFile("../../openwrt/etc/nikas-vless/templates/dnsmasq.conf.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "127.0.0.1#15353") {
+		t.Fatal("packaged DNS template disagrees with renderer")
+	}
 }

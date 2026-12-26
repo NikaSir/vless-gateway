@@ -1,10 +1,10 @@
-# Routing policy 1.1 — beta004 bench candidate
+# Routing policy 1.1 — beta005 bench candidate
 
 The gateway is a dedicated NanoPi R5S, not an update to the upstream router. On first installation, verify the OS, sing-box with Clash API, three physical ports, existing topology, backup, console and bypass before applying anything. See DEPLOYMENT.md and ACCEPTANCE.md.
 
 ## Simplified initial configuration
 
-Provider servers and our policy are independent. The built-in policy uses infrastructure exclusions first (private IPv4 and explicit local ranges, literal VLESS endpoint IPs), then BLOCK category-ads, the nine explicit PROXY suffixes (YouTube/Googlevideo/Ytimg, OpenAI/ChatGPT, GitHub/Githubusercontent, Instagram/Cdninstagram), local force-vless, force-direct, category-ru, resolve if needed, geoip-ru, then the existing selector. DNS follows this order for domain classification. Normal local DNS and backup resolver remain; test actual results, including cached DNS and fallbacks. Policy is IPv4 only. This is not a guarantee of matching every provider's JSON or iPhone data.
+Provider servers and our policy are independent. The built-in policy uses infrastructure exclusions first (private IPv4 and explicit local ranges, literal VLESS endpoint IPs), then BLOCK category-ads, the nine explicit PROXY suffixes (YouTube/Googlevideo/Ytimg, OpenAI/ChatGPT, GitHub/Githubusercontent, Instagram/Cdninstagram), local force-vless, force-direct, category-ru, resolve if needed, geoip-ru, then the existing selector. DNS follows this order for domain classification. The gateway DNS listener, dnsmasq forwarding and health probe use loopback port 15353; mDNS 5353 is not changed. Normal local DNS and backup resolver remain; test actual results, including cached DNS and fallbacks. Policy is IPv4 only. This is not a guarantee of matching every provider's JSON or iPhone data.
 
 The initial Russian rule files remain pinned as in beta001; exact category-ads is from the same pinned SagerNet geosite commit. It is installed under rules/policy, independently of the periodically updated RU/override generation, and covered by the release SHA256 and per-file manifest. No automatic ads updates or claimed parity with Loyalsoldier DAT: a later verified release can synchronize data. Test category membership and select legitimate approved direct cloud endpoints after inspecting actual routes. Do not hard-code unverified cloud IPs.
 

@@ -28,6 +28,7 @@ type Inventory struct {
 	Routes         []Route  `json:"routes"`
 	RulePriorities []int    `json:"rule_priorities"`
 	NFTTables      []string `json:"nft_tables"`
+	DNSPortBusy    bool     `json:"dns_port_busy"`
 }
 
 func Build(s config.Settings, h config.Hardware, i Inventory, owned bool) (map[string][]byte, error) {
@@ -36,6 +37,9 @@ func Build(s config.Settings, h config.Hardware, i Inventory, owned bool) (map[s
 	}
 	if i.Board != "friendlyarm,nanopi-r5s" || i.Distribution != "FriendlyWrt" || i.Version != "24.10.2" || i.Arch != "arm64" || i.SingBoxVersion != "1.12.22" || !i.ClashSupport {
 		return nil, errors.New("unsupported hardware, OS or sing-box build")
+	}
+	if i.DNSPortBusy {
+		return nil, errors.New("local DNS port already in use; no services stopped")
 	}
 	for _, p := range h.Ports {
 		found := 0
@@ -92,7 +96,7 @@ func Build(s config.Settings, h config.Hardware, i Inventory, owned bool) (map[s
 	}
 	firewall += "\nconfig forwarding\n option src 'down'\n option dest 'up'\n\nconfig rule\n option name 'Upstream DHCP'\n option src 'up'\n option proto 'udp'\n option dest_port '68'\n option family 'ipv4'\n option target 'ACCEPT'\n\nconfig rule\n option name 'Transit DNS'\n option src 'down'\n option proto 'tcp udp'\n option dest_port '53'\n option family 'ipv4'\n option target 'ACCEPT'\n"
 	firewall += fmt.Sprintf("\nconfig rule\n option name 'HA read-only API'\n option src 'mgmt'\n option src_ip '%s'\n option proto 'tcp'\n option dest_port '%s'\n option family 'ipv4'\n option target 'ACCEPT'\n\nconfig rule\n option name 'Administrator SSH API'\n option src 'mgmt'\n option src_ip '%s'\n option proto 'tcp'\n option dest_port '22 %s'\n option family 'ipv4'\n option target 'ACCEPT'\n", s.HAHost, apiPort, s.AdminSubnet, apiPort)
-	dns := fmt.Sprintf("config dnsmasq\n option domainneeded '1'\n option boguspriv '1'\n option noresolv '1'\n option strictorder '1'\n list interface 'nikas_down'\n list interface 'loopback'\n list server '127.0.0.1#5353'\n list server '%s'\n option localservice '1'\n\nconfig dhcp 'nikas_down'\n option interface 'nikas_down'\n option ignore '1'\n", s.DirectResolver)
+	dns := fmt.Sprintf("config dnsmasq\n option domainneeded '1'\n option boguspriv '1'\n option noresolv '1'\n option strictorder '1'\n list interface 'nikas_down'\n list interface 'loopback'\n list server '127.0.0.1#%d'\n list server '%s'\n option localservice '1'\n\nconfig dhcp 'nikas_down'\n option interface 'nikas_down'\n option ignore '1'\n", config.LocalDNSPort, s.DirectResolver)
 	guard := fmt.Sprintf("table inet nikas_guard {\n chain forward_guard {\n type filter hook forward priority -10; policy accept;\n iifname \"%s\" reject\n oifname \"%s\" reject\n iifname \"%s\" meta nfproto ipv6 reject\n oifname \"%s\" meta nfproto ipv6 reject\n }\n chain input_guard {\n type filter hook input priority -10; policy accept;\n iifname \"%s\" ip saddr { %s, %s } tcp dport %s accept\n tcp dport %s reject\n }\n}\n", mgmt, mgmt, down, down, mgmt, s.HAHost, s.AdminSubnet, apiPort, apiPort)
 	sysctl := fmt.Sprintf("net.ipv4.ip_forward=1\nnet/ipv6/conf/%s/disable_ipv6=1\nnet/ipv6/conf/%s/disable_ipv6=1\nnet/ipv6/conf/%s/forwarding=0\nnet/ipv6/conf/%s/forwarding=0\n", up, down, down, mgmt)
 	return map[string][]byte{"etc/config/network": []byte(network), "etc/config/firewall": []byte(firewall), "etc/config/dhcp": []byte(dns), "usr/share/nftables.d/ruleset-post/90-nikas-vless.nft": []byte(guard), "etc/sysctl.d/90-nikas-vless.conf": []byte(sysctl)}, nil

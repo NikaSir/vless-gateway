@@ -24,6 +24,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"time"
 )
 
@@ -36,7 +37,7 @@ type GatewayProvider struct {
 }
 
 func newGatewayProvider(svc *controller.Service, client clash.Client, r config.Runtime) *GatewayProvider {
-	return &GatewayProvider{Controller: svc, Clash: client, Collector: system.New(r.Root), LocalDNS: "127.0.0.1:5353", FallbackDNS: net.JoinHostPort(r.Settings.DirectResolver, "53")}
+	return &GatewayProvider{Controller: svc, Clash: client, Collector: system.New(r.Root), LocalDNS: net.JoinHostPort("127.0.0.1", strconv.Itoa(config.LocalDNSPort)), FallbackDNS: net.JoinHostPort(r.Settings.DirectResolver, "53")}
 }
 
 func (p *GatewayProvider) Snapshot(ctx context.Context) model.StatusSnapshot {

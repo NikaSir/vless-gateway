@@ -4,6 +4,8 @@ const (
 	Upstream   = "upstream_2_5g"
 	Downstream = "downstream_2_5g"
 	Management = "management_1g"
+	// Private DNS listener; 5353 belongs to multicast DNS on FriendlyWrt.
+	LocalDNSPort = 15353
 )
 
 type Settings struct {

@@ -4,6 +4,12 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta005] — bench candidate
+
+- Move private DNS listener, dnsmasq forwarding and daemon health probe to loopback port 15353, avoiding the observed FriendlyWrt multicast DNS port 5353 collision. Keep direct DNS fallback and policy unchanged.
+- Refuse a busy private DNS port in live preflight (TCP and UDP, including upgrades); no unrelated services are stopped. Add socket, renderer, health and forwarding consistency regressions.
+- Beta004 isolated NanoPi tests accepted mixed-source imports, four working VPN connections, policy routing, and automatic selector transitions with simulated failure. Beta005 full TUN and inline deployment still require separate acceptance.
+
 ## [1.0.0-beta004] — bench candidate
 
 - Fix sing-box 1.12.22 runtime startup failure of the generated direct UDP DNS server: let its native direct dialer operate without the redundant direct detour. Encrypted DNS still follows the active selector.
