@@ -63,7 +63,7 @@ func importSubscription(args []string, out io.Writer, root string) error {
 		}
 	}
 	if *dir == "" && *primary == 0 && *reserve == 0 {
-		// JSON exposes only indices and compatibility; no labels, URLs or keys.
+		// JSON exposes only indices, compatibility and fixed rejection codes; no labels, URLs or keys.
 		return json.NewEncoder(out).Encode(entries)
 	}
 	s, err := config.SelectSubscription(entries, *primary, *reserve)

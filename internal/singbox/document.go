@@ -43,15 +43,20 @@ type Reality struct {
 	ShortID   string `json:"short_id"`
 }
 type Outbound struct {
-	Type       string   `json:"type"`
-	Tag        string   `json:"tag"`
-	Outbounds  []string `json:"outbounds,omitempty"`
-	Default    string   `json:"default,omitempty"`
-	Server     string   `json:"server,omitempty"`
-	ServerPort uint16   `json:"server_port,omitempty"`
-	UUID       string   `json:"uuid,omitempty"`
-	Flow       string   `json:"flow,omitempty"`
-	TLS        *TLS     `json:"tls,omitempty"`
+	Type           string          `json:"type"`
+	Tag            string          `json:"tag"`
+	Outbounds      []string        `json:"outbounds,omitempty"`
+	Default        string          `json:"default,omitempty"`
+	Server         string          `json:"server,omitempty"`
+	ServerPort     uint16          `json:"server_port,omitempty"`
+	UUID           string          `json:"uuid,omitempty"`
+	Flow           string          `json:"flow,omitempty"`
+	TLS            *TLS            `json:"tls,omitempty"`
+	DomainResolver *DomainResolver `json:"domain_resolver,omitempty"`
+}
+type DomainResolver struct {
+	Server   string `json:"server"`
+	Strategy string `json:"strategy"`
 }
 type DNSServer struct {
 	Type       string `json:"type"`

@@ -23,9 +23,9 @@ func TestSubscriptionCLIStagesOnlyExplicitSelection(t *testing.T) {
 	id := fmt.Sprintf("%08x-%04x-%04x-%04x-%012x", 1, 2, 3, 4, 5)
 	key := base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{1}, 32))
 	var inputs []string
-	for i, host := range []string{"192.0.2.1", "192.0.2.2"} {
+	for i, host := range []string{"de.example.com", "192.0.2.2"} {
 		p := filepath.Join(root, fmt.Sprintf("list%d.txt", i))
-		u := url.URL{Scheme: "vless", User: url.User(id), Host: host + ":443", RawQuery: "security=reality&flow=xtls-rprx-vision&type=tcp&sni=example.com&pbk=" + key + "&sid=ab"}
+		u := url.URL{Scheme: "vless", User: url.User(id), Host: host + ":443", RawQuery: "security=reality&flow=xtls-rprx-vision&type=tcp&fp=firefox&sni=example.com&pbk=" + key + "&sid=ab"}
 		data := u.String()
 		if err := os.WriteFile(p, []byte(data), 0600); err != nil {
 			t.Fatal(err)
@@ -40,7 +40,7 @@ func TestSubscriptionCLIStagesOnlyExplicitSelection(t *testing.T) {
 	if err := RunCLI(context.Background(), args, &out, 0); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(out.String(), id) || strings.Contains(out.String(), key) || strings.Contains(out.String(), "192.0.2") {
+	if strings.Contains(out.String(), id) || strings.Contains(out.String(), key) || strings.Contains(out.String(), "192.0.2") || strings.Contains(out.String(), "de.example.com") {
 		t.Fatal("subscription data exposed")
 	}
 	path := filepath.Join(stage, "secrets.json")
@@ -56,7 +56,7 @@ func TestSubscriptionCLIStagesOnlyExplicitSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	var s config.Secrets
-	if json.Unmarshal(original, &s) != nil || s.Germany.Server != "192.0.2.1" || s.Netherlands.Server != "192.0.2.2" {
+	if json.Unmarshal(original, &s) != nil || s.Germany.Server != "de.example.com" || s.Netherlands.Server != "192.0.2.2" || s.Germany.Fingerprint != "firefox" {
 		t.Fatal("staged pair incorrect")
 	}
 	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0600 {

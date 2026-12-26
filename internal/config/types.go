@@ -49,12 +49,13 @@ type Auth struct {
 	ClashToken string `json:"clash_token"`
 }
 type Profile struct {
-	Server     string `json:"server"`
-	ServerPort uint16 `json:"server_port"`
-	UUID       string `json:"uuid"`
-	ServerName string `json:"server_name"`
-	PublicKey  string `json:"public_key"`
-	ShortID    string `json:"short_id"`
+	Server      string `json:"server"`
+	ServerPort  uint16 `json:"server_port"`
+	UUID        string `json:"uuid"`
+	ServerName  string `json:"server_name"`
+	PublicKey   string `json:"public_key"`
+	ShortID     string `json:"short_id"`
+	Fingerprint string `json:"fingerprint,omitempty"`
 }
 type Secrets struct {
 	Germany     Profile `json:"germany"`

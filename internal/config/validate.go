@@ -116,16 +116,18 @@ func ValidateSecrets(secrets Secrets) error {
 			return e
 		}
 	}
-	if secrets.Germany.Server == secrets.Netherlands.Server {
+	if strings.EqualFold(strings.TrimSuffix(secrets.Germany.Server, "."), strings.TrimSuffix(secrets.Netherlands.Server, ".")) {
 		return errors.New("secrets.profiles: distinct endpoints required")
 	}
 	return nil
 }
 
 func validateProfile(p Profile) error {
-	ip, e := netip.ParseAddr(p.Server)
-	if e != nil || !ip.Is4() || p.ServerPort == 0 {
-		return errors.New("secrets.profile: IPv4 endpoint required")
+	if !validEndpoint(p.Server) || p.ServerPort == 0 {
+		return errInvalidEndpoint
+	}
+	if !validFingerprint(p.Fingerprint) {
+		return errUnsupportedFingerprint
 	}
 	if !regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`).MatchString(p.UUID) {
 		return errors.New("secrets.profile.uuid: invalid")
@@ -143,3 +145,29 @@ func validateProfile(p Profile) error {
 	}
 	return nil
 }
+
+// Only a literal IPv4 address or an ASCII DNS hostname with at least two
+// labels is supported. Import remains offline; no address is frozen at import.
+func validEndpoint(host string) bool {
+	if ip, err := netip.ParseAddr(host); err == nil {
+		return ip.Is4()
+	}
+	name := strings.TrimSuffix(host, ".")
+	if len(name) > 253 {
+		return false
+	}
+	labels := strings.Split(name, ".")
+	if len(labels) < 2 {
+		return false
+	}
+	labelRE := regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
+	for _, label := range labels {
+		if !labelRE.MatchString(label) {
+			return false
+		}
+	}
+	// Reject malformed numeric IP-like values rather than treating them as DNS.
+	return strings.ContainsAny(labels[len(labels)-1], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+}
+
+func validFingerprint(v string) bool { return v == "" || v == "chrome" || v == "firefox" }

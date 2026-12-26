@@ -62,3 +62,43 @@ func TestColdStartSelectorCannotRestorePersistentChoice(t *testing.T) {
 		t.Fatal("cold start may restore a stale VLESS choice", string(b))
 	}
 }
+
+func TestDomainEndpointUsesDirectBootstrapAndPreservesFingerprint(t *testing.T) {
+	var r config.Runtime
+	// JSON fixture exercises the persisted profile contract without depending on new Go fields.
+	if err := json.Unmarshal([]byte(`{"Secrets":{"germany":{"server":"de.example.com","fingerprint":"firefox"},"netherlands":{"server":"192.0.2.2"}}}`), &r); err != nil {
+		t.Fatal(err)
+	}
+	b, err := Render(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d map[string]any
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	out := d["outbounds"].([]any)
+	de := out[2].(map[string]any)
+	nl := out[3].(map[string]any)
+	if de["tls"].(map[string]any)["utls"].(map[string]any)["fingerprint"] != "firefox" || nl["tls"].(map[string]any)["utls"].(map[string]any)["fingerprint"] != "chrome" {
+		t.Fatal("fingerprint changed")
+	}
+	resolver, ok := de["domain_resolver"].(map[string]any)
+	if !ok || resolver["server"] != "dns-direct" || resolver["strategy"] != "ipv4_only" {
+		t.Fatal("bootstrap must not depend on active selector")
+	}
+	if _, ok := nl["domain_resolver"]; ok {
+		t.Fatal("literal IP should not need DNS")
+	}
+	rules := d["route"].(map[string]any)["rules"].([]any)
+	for _, rr := range rules {
+		v := rr.(map[string]any)
+		if cidrs, ok := v["ip_cidr"].([]any); ok {
+			for _, cidr := range cidrs {
+				if cidr == "de.example.com/32" {
+					t.Fatal("domain rendered as IP prefix")
+				}
+			}
+		}
+	}
+}

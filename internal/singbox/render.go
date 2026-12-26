@@ -3,6 +3,7 @@ package singbox
 import (
 	"encoding/json"
 	"github.com/NikaSir/vless-gateway/internal/config"
+	"net/netip"
 	"net/url"
 	"path/filepath"
 )
@@ -30,10 +31,20 @@ func Render(r config.Runtime) ([]byte, error) {
 		if i == 1 {
 			tag = "vless-nl"
 		}
-		d.Outbounds = append(d.Outbounds, Outbound{Type: "vless", Tag: tag, Server: p.Server, ServerPort: p.ServerPort, UUID: p.UUID, Flow: "xtls-rprx-vision", TLS: &TLS{Enabled: true, ServerName: p.ServerName, UTLS: &UTLS{true, "chrome"}, Reality: &Reality{true, p.PublicKey, p.ShortID}}})
-		if p.Server != "" {
-			endpoints = append(endpoints, p.Server+"/32")
+		fp := p.Fingerprint
+		if fp == "" {
+			fp = "chrome"
 		}
+		outbound := Outbound{Type: "vless", Tag: tag, Server: p.Server, ServerPort: p.ServerPort, UUID: p.UUID, Flow: "xtls-rprx-vision", TLS: &TLS{Enabled: true, ServerName: p.ServerName, UTLS: &UTLS{true, fp}, Reality: &Reality{true, p.PublicKey, p.ShortID}}}
+		if ip, err := netip.ParseAddr(p.Server); err == nil && ip.Is4() {
+			endpoints = append(endpoints, p.Server+"/32")
+		} else if p.Server != "" {
+			// Resolve only the VPN endpoint on the existing direct resolver.
+			// The encrypted resolver uses the active selector and would loop.
+			// Do not exempt arbitrary client domains from the user policy.
+			outbound.DomainResolver = &DomainResolver{Server: "dns-direct", Strategy: "ipv4_only"}
+		}
+		d.Outbounds = append(d.Outbounds, outbound)
 	}
 	d.Route.Rules = []Rule{{Inbound: []string{"dns-in"}, Action: "hijack-dns"}, {Action: "sniff"}, {IPIsPrivate: true, Action: "route", Outbound: "direct"}, {IPCIDR: []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "224.0.0.0/4", "255.255.255.255/32"}, Action: "route", Outbound: "direct"}}
 	if len(endpoints) > 0 {

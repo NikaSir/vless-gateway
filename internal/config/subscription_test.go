@@ -39,7 +39,7 @@ func TestImportListPlainAndEncoded(t *testing.T) {
 
 func TestImportListRejectsUnsupportedAndAmbiguousEntries(t *testing.T) {
 	ok := subscriptionFixture("192.0.2.1")
-	raw := strings.Join([]string{ok, strings.ReplaceAll(ok, "type=tcp", "type=ws"), strings.ReplaceAll(ok, "192.0.2.1", "example.com"), strings.ReplaceAll(ok, "#private-label", "&invalid=1#private-label"), strings.ReplaceAll(ok, "fp=chrome", "fp=firefox")}, "\n")
+	raw := strings.Join([]string{ok, strings.ReplaceAll(ok, "type=tcp", "type=ws"), strings.ReplaceAll(ok, "192.0.2.1", "[2001:db8::1]"), strings.ReplaceAll(ok, "#private-label", "&invalid=1#private-label"), strings.ReplaceAll(ok, "fp=chrome", "fp=unsupported")}, "\n")
 	entries, err := ParseSubscription([]byte(raw))
 	if err != nil || len(entries) != 5 || !entries[0].Compatible {
 		t.Fatal("list inspection failed")
@@ -102,5 +102,69 @@ func TestImportXrayProfilesExtractsEndpointsNotRouting(t *testing.T) {
 	entries, err = ParseSubscription(b)
 	if err != nil || len(entries) != 1 || entries[0].Compatible {
 		t.Fatal("unsupported chained connection accepted")
+	}
+}
+
+func TestDomainFirefoxImportAndSafeRejectionReasons(t *testing.T) {
+	de := strings.ReplaceAll(subscriptionFixture("de.example.com"), "fp=chrome", "fp=firefox")
+	nl := strings.ReplaceAll(subscriptionFixture("nl.example.com"), "fp=chrome", "fp=firefox")
+	invalid := []string{strings.ReplaceAll(de, "type=tcp", "type=grpc"), strings.ReplaceAll(de, "fp=firefox", "fp=not-supported"), strings.ReplaceAll(de, "de.example.com", "invalid_host"), strings.ReplaceAll(de, "#private-label", "&unknown=private-value#private-label")}
+	entries, err := ParseSubscription([]byte(strings.Join(append([]string{de, nl}, invalid...), "\n")))
+	if err != nil || len(entries) != 6 || !entries[0].Compatible || !entries[1].Compatible {
+		t.Fatal("domain/Firefox profiles rejected")
+	}
+	pair, err := SelectSubscription(entries, 1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, _ := json.Marshal(pair)
+	if !strings.Contains(string(payload), `"fingerprint":"firefox"`) || pair.Germany.Server != "de.example.com" {
+		t.Fatal("provider parameters not preserved")
+	}
+	out, _ := json.Marshal(entries)
+	for _, reason := range []string{"unsupported_transport", "unsupported_fingerprint", "invalid_endpoint", "unsupported_parameter"} {
+		if !strings.Contains(string(out), reason) {
+			t.Fatalf("missing reason %s", reason)
+		}
+	}
+	for _, forbidden := range []string{"de.example.com", "nl.example.com", "private-label", "private-value", pair.Germany.UUID, pair.Germany.PublicKey} {
+		if strings.Contains(string(out), forbidden) {
+			t.Fatal("private value leaked")
+		}
+	}
+}
+
+func TestXrayDomainFirefox(t *testing.T) {
+	doc := xrayFixture("de.example.com")
+	o := doc["outbounds"].([]any)[1].(map[string]any)
+	o["streamSettings"].(map[string]any)["realitySettings"].(map[string]any)["fingerprint"] = "firefox"
+	raw, _ := json.Marshal(doc)
+	entries, err := ParseSubscription(raw)
+	if err != nil || len(entries) != 1 || !entries[0].Compatible {
+		t.Fatal("domain Firefox Xray profile rejected")
+	}
+	p, _ := json.Marshal(entries[0].profile)
+	if !strings.Contains(string(p), `"fingerprint":"firefox"`) {
+		t.Fatal("fingerprint replaced")
+	}
+}
+
+func TestDomainEndpointValidationAndCaseInsensitiveSelection(t *testing.T) {
+	for _, host := range []string{"localhost", "bad_name.example.com", "-bad.example.com", "bad-.example.com", "999.999.999.999", "2001:db8::1", "example..com"} {
+		if validEndpoint(host) {
+			t.Fatalf("invalid endpoint accepted: %s", host)
+		}
+	}
+	for _, host := range []string{"de.example.com", "DE.Example.com.", "192.0.2.1"} {
+		if !validEndpoint(host) {
+			t.Fatalf("valid endpoint rejected: %s", host)
+		}
+	}
+	entries, err := ParseSubscription([]byte(subscriptionFixture("de.example.com") + "\n" + subscriptionFixture("DE.Example.com.")))
+	if err != nil || len(entries) != 2 || !entries[0].Compatible || !entries[1].Compatible {
+		t.Fatal("valid DNS names rejected")
+	}
+	if _, err := SelectSubscription(entries, 1, 2); err == nil {
+		t.Fatal("same hostname with different case/trailing dot selected")
 	}
 }

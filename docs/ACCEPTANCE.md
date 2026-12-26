@@ -1,4 +1,4 @@
-# Acceptance record — 1.0.0-beta002
+# Acceptance record — 1.0.0-beta003
 
 Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC roles, expected/actual result and pass/fail/untested for every check. Keep endpoint values and credentials out of shared evidence. Repository checks do not prove FriendlyWrt kernel/service behavior.
 
@@ -7,7 +7,7 @@ Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC ro
 - FriendlyWrt backup/package inventory retained; restore performed on the same NanoPi.
 - All three ports identified by link/MAC test; transit subnet has no overlap.
 - Keenetic reservation/return route and original UXG-Max WAN profile retained.
-- DIRECT, Germany and Netherlands each establish new HTTPS sessions with expected egress.
+- DIRECT, Germany and Netherlands each establish new HTTPS sessions with expected egress. The Dec 26 beta002 stand confirmed separate manual loopback SOCKS5 tests with fresh IPv4/Firefox profiles and cleanup; this does not accept beta003 hostname bootstrapping, TUN or failover.
 - Russian/non-Russian samples show expected split DNS and egress; DNS success alone is not routing evidence.
 - Management has no default route/forwarding; administrator SSH keys and API restrictions work.
 - Stopping/restarting gatewayd retains the confirmed Selector until new probes qualify a change.
@@ -31,7 +31,7 @@ Retain accepted DIRECT evidence at /etc/nikas-vless/state/direct-accepted.json b
 
 - Cold startup remains DIRECT until two successful cycles qualify VLESS.
 - Russian samples use provider egress; non-Russian use Germany. Verify each explicit proxy suffix (root and subdomain, excluding lookalikes), ads rejection, all local ranges, override conflicts, DNS bootstrap/fallback, resolve before IP-only match, and actual egress per case.
-- Import saved provider profiles offline; unsupported transports/full provider routing must never silently become active. Confirm selected primary/reserve endpoints and actual location; prove staged data does not alter live files.
+- Import saved provider profiles offline; verify legacy IP/Chrome and DNS-hostname/Firefox profiles, direct IPv4 bootstrap before tunnel establishment, DNS failure and address change; verify redacted fixed rejection reasons and a second and third subscription format; unsupported transports/full provider routing must never silently become active. Confirm selected primary/reserve endpoints and actual location; prove staged data does not alter live files.
 - Test an upgrade from beta001 (old current generation without ads) and rule refresh with the pinned ads snapshot intact.
 - Distinguish mobile session loss from restricted mobile internet. Confirm permitted direct resources stay usable when available, and report general Internet/VPN reachability separately. Do not treat restricted access as hardware failure or assume a tunnel can restore it.
 - Three failed cycles on both Germany probe targets select healthy Netherlands.

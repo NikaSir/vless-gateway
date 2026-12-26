@@ -13,10 +13,31 @@ import (
 // imports provider routing, or changes the live configuration.
 const MaxSubscriptionBytes = 1 << 20
 
+// These fixed codes are safe for diagnostics: never include provider values.
+var (
+	errInvalidEndpoint        = errors.New("invalid_endpoint")
+	errUnsupportedFingerprint = errors.New("unsupported_fingerprint")
+	errUnsupportedTransport   = errors.New("unsupported_transport")
+	errUnsupportedParameter   = errors.New("unsupported_parameter")
+	errUnsupportedProfile     = errors.New("unsupported_profile")
+)
+
+func reasonCode(err error) string {
+	switch err {
+	case nil:
+		return ""
+	case errInvalidEndpoint, errUnsupportedFingerprint, errUnsupportedTransport, errUnsupportedParameter:
+		return err.Error()
+	default:
+		return errUnsupportedProfile.Error()
+	}
+}
+
 type SubscriptionEntry struct {
-	Index      int  `json:"index"`
-	Source     int  `json:"source,omitempty"`
-	Compatible bool `json:"compatible"`
+	Index      int    `json:"index"`
+	Source     int    `json:"source,omitempty"`
+	Compatible bool   `json:"compatible"`
+	Reason     string `json:"reason,omitempty"`
 	profile    Profile
 }
 
@@ -48,7 +69,7 @@ func ParseSubscription(data []byte) ([]SubscriptionEntry, error) {
 			return nil, errors.New("subscription list invalid")
 		}
 		p, err := parseVLESS(line)
-		entries = append(entries, SubscriptionEntry{Index: len(entries) + 1, Compatible: err == nil, profile: p})
+		entries = append(entries, SubscriptionEntry{Index: len(entries) + 1, Compatible: err == nil, Reason: reasonCode(err), profile: p})
 	}
 	if len(entries) == 0 {
 		return nil, errors.New("subscription list empty")
@@ -58,7 +79,7 @@ func ParseSubscription(data []byte) ([]SubscriptionEntry, error) {
 
 func parseVLESS(line string) (Profile, error) {
 	var p Profile
-	bad := errors.New("unsupported VLESS profile")
+	bad := errUnsupportedProfile
 	u, err := url.Parse(line)
 	if err != nil || u.Scheme != "vless" || u.User == nil || u.Host == "" || (u.Path != "" && u.Path != "/") {
 		return p, bad
@@ -68,7 +89,7 @@ func parseVLESS(line string) (Profile, error) {
 	}
 	port, err := strconv.ParseUint(u.Port(), 10, 16)
 	if err != nil || port == 0 {
-		return p, bad
+		return p, errInvalidEndpoint
 	}
 	q, err := url.ParseQuery(u.RawQuery)
 	if err != nil {
@@ -76,22 +97,22 @@ func parseVLESS(line string) (Profile, error) {
 	}
 	for k, values := range q {
 		if len(values) != 1 {
-			return p, bad
+			return p, errUnsupportedParameter
 		}
 		switch k {
 		case "security", "flow", "type", "sni", "pbk", "sid", "fp", "encryption", "headerType", "spx":
 		default:
-			return p, bad
+			return p, errUnsupportedParameter
 		}
 	}
 	if q.Get("security") != "reality" || q.Get("flow") != "xtls-rprx-vision" {
 		return p, bad
 	}
 	if v := q.Get("type"); v != "" && v != "tcp" && v != "raw" {
-		return p, bad
+		return p, errUnsupportedTransport
 	}
-	if v := q.Get("fp"); v != "" && v != "chrome" {
-		return p, bad
+	if !validFingerprint(q.Get("fp")) {
+		return p, errUnsupportedFingerprint
 	}
 	if v := q.Get("encryption"); v != "" && v != "none" {
 		return p, bad
@@ -102,9 +123,9 @@ func parseVLESS(line string) (Profile, error) {
 	if v := q.Get("spx"); v != "" && v != "/" {
 		return p, bad
 	}
-	p = Profile{Server: u.Hostname(), ServerPort: uint16(port), UUID: u.User.Username(), ServerName: q.Get("sni"), PublicKey: q.Get("pbk"), ShortID: q.Get("sid")}
-	if validateProfile(p) != nil {
-		return Profile{}, bad
+	p = Profile{Server: u.Hostname(), ServerPort: uint16(port), UUID: u.User.Username(), ServerName: q.Get("sni"), PublicKey: q.Get("pbk"), ShortID: q.Get("sid"), Fingerprint: q.Get("fp")}
+	if err := validateProfile(p); err != nil {
+		return Profile{}, err
 	}
 	return p, nil
 }
@@ -140,7 +161,7 @@ func parseXrayProfiles(raw []byte) ([]SubscriptionEntry, error) {
 				return nil, errors.New("subscription list too large")
 			}
 			p, err := parseXrayOutbound(rawOutbound)
-			entries = append(entries, SubscriptionEntry{Index: len(entries) + 1, Compatible: err == nil, profile: p})
+			entries = append(entries, SubscriptionEntry{Index: len(entries) + 1, Compatible: err == nil, Reason: reasonCode(err), profile: p})
 		}
 	}
 	if len(entries) == 0 {
@@ -183,7 +204,7 @@ func parseXrayOutbound(raw []byte) (Profile, error) {
 		} `json:"streamSettings"`
 		Mux json.RawMessage `json:"mux"`
 	}
-	bad := errors.New("unsupported Xray VLESS outbound")
+	bad := errUnsupportedProfile
 	dec := json.NewDecoder(strings.NewReader(string(raw)))
 	dec.DisallowUnknownFields()
 	if dec.Decode(&o) != nil || o.Protocol != "vless" || len(o.Settings.VNext) != 1 {
@@ -191,11 +212,17 @@ func parseXrayOutbound(raw []byte) (Profile, error) {
 	}
 	v := o.Settings.VNext[0]
 	r := o.Stream.Reality
-	if len(v.Users) != 1 || o.Stream.Security != "reality" || (o.Stream.Network != "" && o.Stream.Network != "tcp" && o.Stream.Network != "raw") || r.Show {
+	if len(v.Users) != 1 || o.Stream.Security != "reality" || r.Show {
 		return Profile{}, bad
 	}
+	if o.Stream.Network != "" && o.Stream.Network != "tcp" && o.Stream.Network != "raw" {
+		return Profile{}, errUnsupportedTransport
+	}
+	if !validFingerprint(r.Fingerprint) {
+		return Profile{}, errUnsupportedFingerprint
+	}
 	u := v.Users[0]
-	if u.Flow != "xtls-rprx-vision" || (u.Encryption != "" && u.Encryption != "none") || u.Level != 0 || (r.Fingerprint != "" && r.Fingerprint != "chrome") || (r.SpiderX != "" && r.SpiderX != "/") {
+	if u.Flow != "xtls-rprx-vision" || (u.Encryption != "" && u.Encryption != "none") || u.Level != 0 || (r.SpiderX != "" && r.SpiderX != "/") {
 		return Profile{}, bad
 	}
 	// The current renderer supplies plain TCP and no multiplexing. Refuse any
@@ -231,9 +258,9 @@ func parseXrayOutbound(raw []byte) (Profile, error) {
 	} else if r.Password != "" && key != r.Password {
 		return Profile{}, bad
 	}
-	p := Profile{Server: v.Address, ServerPort: v.Port, UUID: u.ID, ServerName: r.ServerName, PublicKey: key, ShortID: r.ShortID}
-	if validateProfile(p) != nil {
-		return Profile{}, bad
+	p := Profile{Server: v.Address, ServerPort: v.Port, UUID: u.ID, ServerName: r.ServerName, PublicKey: key, ShortID: r.ShortID, Fingerprint: r.Fingerprint}
+	if err := validateProfile(p); err != nil {
+		return Profile{}, err
 	}
 	return p, nil
 }

@@ -64,16 +64,32 @@ func TestPinnedSingBoxAcceptsRenderedConfiguration(t *testing.T) {
 	if b, e := cmd.CombinedOutput(); e != nil {
 		t.Fatalf("ads fixture compile: %s", b)
 	}
-	b, e := Render(r)
-	if e != nil {
-		t.Fatal(e)
-	}
-	p := filepath.Join(root, "config.json")
-	_ = os.WriteFile(p, b, 0600)
-	if e = (ExternalChecker{binary}).Check(context.Background(), p); e != nil {
-		cmd := exec.Command(binary, "check", "-c", p)
-		out, _ := cmd.CombinedOutput()
-		t.Fatalf("pinned checker rejected synthetic config: %s", out)
+	for _, mode := range []string{"legacy-ip", "domain-firefox"} {
+		t.Run(mode, func(t *testing.T) {
+			candidate := r
+			if mode == "domain-firefox" {
+				candidate.Secrets.Germany.Server = "de.example.com"
+				candidate.Secrets.Germany.Fingerprint = "firefox"
+				candidate.Secrets.Netherlands.Server = "nl.example.com"
+				candidate.Secrets.Netherlands.Fingerprint = "firefox"
+			}
+			if err := config.ValidateSecrets(candidate.Secrets); err != nil {
+				t.Fatal(err)
+			}
+			b, err := Render(candidate)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := filepath.Join(root, "config-"+mode+".json")
+			if err := os.WriteFile(p, b, 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := (ExternalChecker{binary}).Check(context.Background(), p); err != nil {
+				cmd := exec.Command(binary, "check", "-c", p)
+				out, _ := cmd.CombinedOutput()
+				t.Fatalf("pinned checker rejected synthetic config: %s", out)
+			}
+		})
 	}
 }
 

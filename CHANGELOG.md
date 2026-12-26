@@ -4,6 +4,12 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta003] — bench candidate
+
+- Preserve DNS hostname endpoints and the provider-selected Chrome/Firefox TLS fingerprint for saved TCP/REALITY/Vision URI and Xray imports. Legacy files without a fingerprint retain Chrome. Hostname dial resolution uses the configured direct IPv4 DNS server, not the active VPN selector.
+- Return fixed, redacted diagnostic reason codes for rejected profiles; do not activate provider routing, import gRPC, or change live configuration.
+- Add regression and pinned sing-box checks. Manual IPv4/Firefox SOCKS5 success on the NanoPi is prior stand evidence only; hostname bootstrap, TUN, failover, and soak still require acceptance.
+
 ## [1.0.0-beta002] — bench candidate
 
 - Implement policy 1.1 precedence with nine explicit proxy suffixes, exact `category-ads` snapshot pinned to release, local infrastructure exceptions, DNS classification, and resolve before RU IP matching.
