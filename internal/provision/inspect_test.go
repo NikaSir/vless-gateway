@@ -53,3 +53,24 @@ func TestProbeDNSPortDetectsTCPAndUDPConflicts(t *testing.T) {
 		})
 	}
 }
+
+func TestPermanentMACParser(t *testing.T) {
+	for _, sample := range []struct{ raw, want string }{
+		{"Permanent address: 02:00:00:00:00:03\n", "02:00:00:00:00:03"},
+		{"Permanent address: 02:AB:00:00:00:03\n", "02:ab:00:00:00:03"},
+		{"Permanent address: 00:00:00:00:00:00\n", ""},
+		{"Permanent address: 01:00:00:00:00:03\n", ""},
+		{"Permanent address: not set\n", ""},
+	} {
+		got, err := parsePermanentMAC([]byte(sample.raw))
+		if sample.want == "" {
+			if err == nil {
+				t.Fatalf("invalid value accepted: %q", sample.raw)
+			}
+			continue
+		}
+		if err != nil || got != sample.want {
+			t.Fatalf("got %q %v, want %q", got, err, sample.want)
+		}
+	}
+}

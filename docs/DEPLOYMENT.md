@@ -1,6 +1,6 @@
 # NanoPi R5S deployment
 
-Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta008 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
+Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta010 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
 
 ## Preparation and MAC inventory
 
@@ -120,3 +120,45 @@ path is not hardware out-of-band: it still depends on the kernel and firewall.
 A real host rollback must be demonstrated first, including restoration after
 reboot and failure of connectivity. Keep a serial/physical bypass fallback
 available. No port migration or firewall change is authorized by this package.
+
+
+## Beta010 isolated management preparation
+
+The current observed layout is eth0 WAN/WAN6 and the two 2.5 GbE ports in
+br-lan. On this model, use each port's permanent address from ethtool -P;
+effective bridge addresses can be equal. Production preflight still
+rejects a default route on the intended management port. No bypass of this
+gate or physical reassignment is included.
+
+The new bench topology guard snapshots the real network, firewall, DHCP,
+dropbear and uhttpd UCI files into a private root-owned journal. It builds
+an isolated, offline commissioning candidate: eth0 at 192.0.2.1/30 with
+a directly wired laptop at 192.0.2.2, eth1/eth2 disabled for the trial,
+no default gateway, DHCP, NAT or forwarding; SSH/LuCI restricted to
+the laptop and HTTP(S) listeners bound to management only. These are
+test-net addresses for an isolated cable, not a production subnet.
+Existing SSH authentication and LuCI TLS/redirect settings are retained.
+The actual UCI parser uses unique alternate package names and private
+configuration/delta paths. Pending real UCI edits and nonstandard SSH or
+LuCI instances/listener ports cause refusal. Candidate UCI syntax is
+validated, not the live firewall rule generation or service operation.
+
+After checksum/version verification run from the extracted archive:
+
+```sh
+d=/root/nikas-topology-bench-$(date +%Y%m%d%H%M%S)
+sh scripts/bench-topology-guard.sh start "$d" &&
+sleep 50 &&
+sh "$d/guard.sh" status "$d" &&
+sh "$d/guard.sh" host-unchanged "$d" /etc/config &&
+sh "$d/guard.sh" clean-service "$d"
+```
+
+All file replacements occur **only** in the journal's current/ shadow
+directory; the live configuration is read only and compared byte-for-byte.
+A procd timer rolls back that shadow independently of the SSH shell.
+This is not a real host network rollback or a change to the management
+address. Use another unique journal for an explicit commit trial. Only
+after physical acceptance and separate approval may a later revision
+test a protected actual isolated port reassignment. Keep all existing
+cables until then, and retain console/bypass as the separate fallback.

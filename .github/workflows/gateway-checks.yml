@@ -38,6 +38,11 @@ jobs:
           sh tests/openwrt/check_overlay.sh
           sh tests/openwrt/test_lab_http_fixture.sh
           sh tests/openwrt/test_rollback_journal.sh
+          sh tests/openwrt/test_topology_journal.sh
+          uci_test=$(mktemp -d)
+          sh tests/openwrt/fetch-uci-test-cli.sh "$uci_test"
+          PATH="$uci_test:$PATH" sh tests/openwrt/test_topology_uci.sh
+          rm -r "$uci_test"
           sh tests/install/test_preflight.sh
           sh tests/install/test_bench_gate.sh
           sh tests/install/test_backup_restore.sh

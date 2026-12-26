@@ -1,4 +1,4 @@
-# Acceptance record — 1.0.0-beta009
+# Acceptance record — 1.0.0-beta010
 
 Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC roles, expected/actual result and pass/fail/untested for every check. Keep endpoint values and credentials out of shared evidence. Repository checks do not prove FriendlyWrt kernel/service behavior.
 
@@ -67,3 +67,31 @@ Additional required markers from `sh scripts/bench-routes.sh --transaction`:
 `HOST_UNCHANGED`. Confirm actual lookup and new HTTP request, management
 ping and complete lab route/rule restoration while TUN is still alive.
 These marks do not authorize any physical or host route change.
+
+
+### Beta010 shadow configuration transaction
+
+On 26 December 2026, the verified stock beta009 package on the NanoPi
+returned all ten transaction and route markers, including HOST_UNCHANGED.
+The off-board sysupgrade archive contained network, firewall, dhcp and
+dropbear configuration; 1082 installed-package entries were saved. This is
+not a full restore test. Both 2.5 GbE ports negotiated 1 GbE with the laptop
+adapter; SSH and LuCI were accessible on the existing LAN bridge. All three
+ports have distinct permanent addresses; the two bridged ports share an
+effective MAC. Do not copy device-specific identifiers into repository inputs.
+
+Beta010 recognizes the exact observed FriendlyElec NanoPi R5S LTS board and
+OpenWrt distribution fingerprint, and requires permanent MAC identity for
+that fingerprint. It does NOT waive existing live route/overlap gates:
+eth0 still has the WAN default route, so live production preflight must
+refuse the present layout.
+
+Required shadow test: DEVICE_UCI_PARSED, PREPARED, ARMED, APPLIED, then
+STATE=rolledback, FILES=BASELINE, SOURCE_UNCHANGED after expiry. Repeat
+with explicit commit and verify FILES=CANDIDATE remains after expiry and
+SOURCE_UNCHANGED. CI uses the exact OpenWrt 24.10.2 UCI source pin against
+private fixtures (TOPOLOGY_REAL_UCI_OK), plus partial publication recovery,
+foreign-write/corruption/symlink refusal (TOPOLOGY_JOURNAL_OK). On-device
+procd/actual UCI source testing is distinct. No real network reload,
+physical reassignment, live rollback or release acceptance follows from
+these markers.

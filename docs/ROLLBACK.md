@@ -63,3 +63,18 @@ partial-application fixture tests recovery after route addition before rule
 addition. This is a namespace-only test, not a persistent production route
 guard; reboot destroys the lab namespaces by design. Live topology and
 policy installation remain blocked.
+
+
+## Beta010 shadow UCI transaction
+
+Five actual configuration files are snapshotted in a private journal and
+hashed; a distinct management-only trial candidate is generated and parsed
+using UCI's alternate package names. The independent timer restores only
+the private current/ shadow. The pending marker is durable before any
+replacement, the lock serializes timer and commit, and recovery rejects
+corrupt baselines or unexpected contents rather than touching foreign
+files. A partially replaced shadow can be recovered in a fresh invocation.
+The real source hash is checked independently. The guard deliberately
+contains no operation targeting /etc/config for writes, no network/firewall
+reload and no automatic host boot service. Actual live topology rollback,
+including service reactivation and reboot handling, remains unqualified.

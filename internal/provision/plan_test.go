@@ -54,6 +54,9 @@ func TestPlanNoNATAndIsolatedManagement(t *testing.T) {
 		t.Fatal(e)
 	}
 	firewall := string(files["etc/config/firewall"])
+	if !strings.Contains(firewall, "option dest_port '22 80 443 9080'") || !strings.Contains(firewall, "option src 'mgmt'") {
+		t.Fatal("management SSH/LuCI/API not permitted")
+	}
 	if strings.Contains(firewall, "masq") || strings.Contains(firewall, "snat") {
 		t.Fatal("NAT added")
 	}
@@ -89,5 +92,37 @@ func TestPackagedDNSForwarderAgreesWithPlan(t *testing.T) {
 	}
 	if !strings.Contains(string(b), "127.0.0.1#15353") {
 		t.Fatal("packaged DNS template disagrees with renderer")
+	}
+}
+
+func TestObservedFriendlyWrtUsesPermanentMAC(t *testing.T) {
+	s, h, i := fixture(t)
+	i.Board, i.Distribution, i.Model = "friendlyelec,nanopi-r5s", "OpenWrt", "FriendlyElec NanoPi R5S LTS"
+	for n := range i.Links {
+		i.Links[n].PermanentMAC = i.Links[n].MAC
+		i.Links[n].MAC = "02:00:00:00:00:09" // bridge/current MAC is not identity
+	}
+	if _, err := Build(s, h, i, false); err != nil {
+		t.Fatalf("observed board/permanent identity rejected: %v", err)
+	}
+	i.Links[0].PermanentMAC = ""
+	i.Links[0].MAC = h.Ports[0].MAC
+	if _, err := Build(s, h, i, false); err == nil {
+		t.Fatal("missing permanent identity accepted")
+	}
+	i.Links[0].PermanentMAC = h.Ports[0].MAC
+	i.Links[0].PermanentMAC = i.Links[1].PermanentMAC
+	if _, err := Build(s, h, i, false); err == nil {
+		t.Fatal("wrong permanent identity accepted")
+	}
+	i.Links[0].PermanentMAC = h.Ports[0].MAC
+	i.Model = "Different board"
+	if _, err := Build(s, h, i, false); err == nil {
+		t.Fatal("unexpected board model accepted")
+	}
+	i.Model = "FriendlyElec NanoPi R5S LTS"
+	i.Routes = []Route{{Destination: "default", Device: "eth0"}}
+	if _, err := Build(s, h, i, false); err == nil {
+		t.Fatal("current WAN-as-management topology accepted")
 	}
 }

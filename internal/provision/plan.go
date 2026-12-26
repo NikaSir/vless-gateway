@@ -10,8 +10,9 @@ import (
 )
 
 type Link struct {
-	Interface string `json:"ifname"`
-	MAC       string `json:"address"`
+	Interface    string `json:"ifname"`
+	MAC          string `json:"address"`
+	PermanentMAC string `json:"permanent_address,omitempty"`
 }
 type Route struct {
 	Destination string `json:"dst"`
@@ -19,6 +20,7 @@ type Route struct {
 }
 type Inventory struct {
 	Board          string   `json:"board"`
+	Model          string   `json:"model,omitempty"`
 	Distribution   string   `json:"distribution"`
 	Version        string   `json:"version"`
 	Arch           string   `json:"arch"`
@@ -35,7 +37,10 @@ func Build(s config.Settings, h config.Hardware, i Inventory, owned bool) (map[s
 	if e := config.ValidateTopology(s, h); e != nil {
 		return nil, e
 	}
-	if i.Board != "friendlyarm,nanopi-r5s" || i.Distribution != "FriendlyWrt" || i.Version != "24.10.2" || i.Arch != "arm64" || i.SingBoxVersion != "1.12.22" || !i.ClashSupport {
+	// Exact observed LTS fingerprint, alongside the original development inventory.
+	observed := i.Board == "friendlyelec,nanopi-r5s" && i.Distribution == "OpenWrt" && i.Model == "FriendlyElec NanoPi R5S LTS"
+	legacy := i.Board == "friendlyarm,nanopi-r5s" && i.Distribution == "FriendlyWrt"
+	if !(observed || legacy) || i.Version != "24.10.2" || i.Arch != "arm64" || i.SingBoxVersion != "1.12.22" || !i.ClashSupport {
 		return nil, errors.New("unsupported hardware, OS or sing-box build")
 	}
 	if i.DNSPortBusy {
@@ -44,13 +49,22 @@ func Build(s config.Settings, h config.Hardware, i Inventory, owned bool) (map[s
 	for _, p := range h.Ports {
 		found := 0
 		for _, l := range i.Links {
-			if l.Interface == p.Interface && strings.EqualFold(l.MAC, p.MAC) {
+			identity := l.MAC
+			if l.PermanentMAC != "" {
+				identity = l.PermanentMAC
+			} else if observed {
+				continue
+			}
+			if l.Interface == p.Interface && strings.EqualFold(identity, p.MAC) {
 				found++
 			}
 		}
 		if found != 1 {
 			return nil, errors.New("physical port inventory mismatch")
 		}
+	}
+	if observed && (h.Interface(config.Management) != "eth0" || h.Interface(config.Upstream) != "eth1" || h.Interface(config.Downstream) != "eth2") {
+		return nil, errors.New("observed NanoPi physical port roles mismatch")
 	}
 	transit, _ := netip.ParsePrefix(s.TransitSubnet)
 	for _, r := range i.Routes {
@@ -95,7 +109,7 @@ func Build(s config.Settings, h config.Hardware, i Inventory, owned bool) (map[s
 		firewall += fmt.Sprintf("\nconfig zone\n option name '%s'\n list network 'nikas_%s'\n option input 'REJECT'\n option output 'ACCEPT'\n option forward 'REJECT'\n", zone, zone)
 	}
 	firewall += "\nconfig forwarding\n option src 'down'\n option dest 'up'\n\nconfig rule\n option name 'Upstream DHCP'\n option src 'up'\n option proto 'udp'\n option dest_port '68'\n option family 'ipv4'\n option target 'ACCEPT'\n\nconfig rule\n option name 'Transit DNS'\n option src 'down'\n option proto 'tcp udp'\n option dest_port '53'\n option family 'ipv4'\n option target 'ACCEPT'\n"
-	firewall += fmt.Sprintf("\nconfig rule\n option name 'HA read-only API'\n option src 'mgmt'\n option src_ip '%s'\n option proto 'tcp'\n option dest_port '%s'\n option family 'ipv4'\n option target 'ACCEPT'\n\nconfig rule\n option name 'Administrator SSH API'\n option src 'mgmt'\n option src_ip '%s'\n option proto 'tcp'\n option dest_port '22 %s'\n option family 'ipv4'\n option target 'ACCEPT'\n", s.HAHost, apiPort, s.AdminSubnet, apiPort)
+	firewall += fmt.Sprintf("\nconfig rule\n option name 'HA read-only API'\n option src 'mgmt'\n option src_ip '%s'\n option proto 'tcp'\n option dest_port '%s'\n option family 'ipv4'\n option target 'ACCEPT'\n\nconfig rule\n option name 'Administrator SSH LuCI API'\n option src 'mgmt'\n option src_ip '%s'\n option proto 'tcp'\n option dest_port '22 80 443 %s'\n option family 'ipv4'\n option target 'ACCEPT'\n", s.HAHost, apiPort, s.AdminSubnet, apiPort)
 	dns := fmt.Sprintf("config dnsmasq\n option domainneeded '1'\n option boguspriv '1'\n option noresolv '1'\n option strictorder '1'\n list interface 'nikas_down'\n list interface 'loopback'\n list server '127.0.0.1#%d'\n list server '%s'\n option localservice '1'\n\nconfig dhcp 'nikas_down'\n option interface 'nikas_down'\n option ignore '1'\n", config.LocalDNSPort, s.DirectResolver)
 	guard := fmt.Sprintf("table inet nikas_guard {\n chain forward_guard {\n type filter hook forward priority -10; policy accept;\n iifname \"%s\" reject\n oifname \"%s\" reject\n iifname \"%s\" meta nfproto ipv6 reject\n oifname \"%s\" meta nfproto ipv6 reject\n }\n chain input_guard {\n type filter hook input priority -10; policy accept;\n iifname \"%s\" ip saddr { %s, %s } tcp dport %s accept\n tcp dport %s reject\n }\n}\n", mgmt, mgmt, down, down, mgmt, s.HAHost, s.AdminSubnet, apiPort, apiPort)
 	sysctl := fmt.Sprintf("net.ipv4.ip_forward=1\nnet/ipv6/conf/%s/disable_ipv6=1\nnet/ipv6/conf/%s/disable_ipv6=1\nnet/ipv6/conf/%s/forwarding=0\nnet/ipv6/conf/%s/forwarding=0\n", up, down, down, mgmt)
