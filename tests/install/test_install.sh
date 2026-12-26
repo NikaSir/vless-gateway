@@ -17,15 +17,24 @@ test ! -e "$test_root/device/etc"
 for name in geosite-ru geoip-ru force-direct force-vless; do
  "${SING_BOX_BIN:-sing-box}" rule-set compile config/examples/force-direct.example.json -o "$test_root/release/rules/generations/initial/$name.srs"
 done
+mkdir -p "$test_root/release/rules/policy"
+"${SING_BOX_BIN:-sing-box}" rule-set compile config/examples/force-direct.example.json -o "$test_root/release/rules/policy/category-ads.srs"
 printf '%s\n' '{"generation":"initial","files":[]}' > "$test_root/release/rules/generations/initial/manifest.json"
 ln -s generations/initial "$test_root/release/rules/current"
 sing_box_dir=$(dirname "${SING_BOX_BIN:-$(command -v sing-box)}")
 PATH="$sing_box_dir:$PATH" NIKAS_ROOT="$test_root/device" sh "$test_root/release/scripts/install.sh" --config-dir "$test_root/input" --secrets-file "$test_root/input/secrets.json" --inventory "$test_root/input/inventory.json" > "$test_root/install.log"
 secret="$test_root/device/etc/nikas-vless/secrets.json"
 before=$(sha256sum "$secret" | cut -d ' ' -f 1)
+# Simulate a beta001 runtime: no policy directory/file; keep current generation.
+rm "$test_root/device/etc/nikas-vless/rules/policy/category-ads.srs"
+old_generation=$(readlink "$test_root/device/etc/nikas-vless/rules/current")
+old_rules=$(sha256sum "$test_root/device/etc/nikas-vless/rules/current/geosite-ru.srs" | cut -d ' ' -f 1)
 PATH="$sing_box_dir:$PATH" NIKAS_ROOT="$test_root/device" sh "$test_root/release/scripts/install.sh" --config-dir "$test_root/input" --secrets-file /missing --inventory "$test_root/input/inventory.json" > "$test_root/reinstall.log"
 after=$(sha256sum "$secret" | cut -d ' ' -f 1)
 test "$before" = "$after"
+test -s "$test_root/device/etc/nikas-vless/rules/policy/category-ads.srs"
+test "$old_generation" = "$(readlink "$test_root/device/etc/nikas-vless/rules/current")"
+test "$old_rules" = "$(sha256sum "$test_root/device/etc/nikas-vless/rules/current/geosite-ru.srs" | cut -d ' ' -f 1)"
 test "$(stat -c %a "$secret")" = 600
 test -f "$test_root/device/etc/nikas-vless/network-plan/etc/config/network"
 test ! -f "$test_root/device/etc/config/network"

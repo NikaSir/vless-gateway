@@ -105,28 +105,69 @@ func Validate(r Runtime) error {
 	if e := ValidateControl(r); e != nil {
 		return e
 	}
-	for _, p := range []Profile{r.Secrets.Germany, r.Secrets.Netherlands} {
-		ip, e := netip.ParseAddr(p.Server)
-		if e != nil || !ip.Is4() || p.ServerPort == 0 {
-			return errors.New("secrets.profile: IPv4 endpoint required")
-		}
-		if !regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`).MatchString(p.UUID) {
-			return errors.New("secrets.profile.uuid: invalid")
-		}
-		key, e := base64.RawURLEncoding.DecodeString(p.PublicKey)
-		if e != nil || len(key) != 32 {
-			return errors.New("secrets.profile.public_key: invalid")
-		}
-		sid, e := hex.DecodeString(p.ShortID)
-		if e != nil || len(sid) > 8 || len(sid) == 0 {
-			return errors.New("secrets.profile.short_id: invalid")
-		}
-		if p.ServerName == "" || strings.ContainsAny(p.ServerName, "/\r\n\t ") {
-			return errors.New("secrets.profile.server_name: invalid")
+	return ValidateSecrets(r.Secrets)
+}
+
+// ValidateSecrets checks only the supported VLESS profile pair, without
+// requiring an active network configuration or API credentials.
+func ValidateSecrets(secrets Secrets) error {
+	for _, p := range []Profile{secrets.Germany, secrets.Netherlands} {
+		if e := validateProfile(p); e != nil {
+			return e
 		}
 	}
-	if r.Secrets.Germany.Server == r.Secrets.Netherlands.Server {
+	if strings.EqualFold(strings.TrimSuffix(secrets.Germany.Server, "."), strings.TrimSuffix(secrets.Netherlands.Server, ".")) {
 		return errors.New("secrets.profiles: distinct endpoints required")
 	}
 	return nil
 }
+
+func validateProfile(p Profile) error {
+	if !validEndpoint(p.Server) || p.ServerPort == 0 {
+		return errInvalidEndpoint
+	}
+	if !validFingerprint(p.Fingerprint) {
+		return errUnsupportedFingerprint
+	}
+	if !regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`).MatchString(p.UUID) {
+		return errors.New("secrets.profile.uuid: invalid")
+	}
+	key, e := base64.RawURLEncoding.DecodeString(p.PublicKey)
+	if e != nil || len(key) != 32 {
+		return errors.New("secrets.profile.public_key: invalid")
+	}
+	sid, e := hex.DecodeString(p.ShortID)
+	if e != nil || len(sid) > 8 || len(sid) == 0 {
+		return errors.New("secrets.profile.short_id: invalid")
+	}
+	if p.ServerName == "" || strings.ContainsAny(p.ServerName, "/\r\n\t ") {
+		return errors.New("secrets.profile.server_name: invalid")
+	}
+	return nil
+}
+
+// Only a literal IPv4 address or an ASCII DNS hostname with at least two
+// labels is supported. Import remains offline; no address is frozen at import.
+func validEndpoint(host string) bool {
+	if ip, err := netip.ParseAddr(host); err == nil {
+		return ip.Is4()
+	}
+	name := strings.TrimSuffix(host, ".")
+	if len(name) > 253 {
+		return false
+	}
+	labels := strings.Split(name, ".")
+	if len(labels) < 2 {
+		return false
+	}
+	labelRE := regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
+	for _, label := range labels {
+		if !labelRE.MatchString(label) {
+			return false
+		}
+	}
+	// Reject malformed numeric IP-like values rather than treating them as DNS.
+	return strings.ContainsAny(labels[len(labels)-1], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+}
+
+func validFingerprint(v string) bool { return v == "" || v == "chrome" || v == "firefox" }

@@ -1,6 +1,6 @@
 # NikaS VLESS Gateway
 
-Gateway foundation **1.0.0-beta001** for NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2 and sing-box 1.12.22. Russian resources use DIRECT; other IPv4 traffic follows Germany → Netherlands → DIRECT. The 1 GbE port is management only; NanoPi adds no SNAT/masquerade.
+Gateway foundation **1.0.0-beta008** for NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2 and sing-box 1.12.22. Routing policy 1.1 uses BLOCK → explicit PROXY → DIRECT after infrastructure exclusions; other IPv4 traffic follows Germany → Netherlands → DIRECT. The local list importer prepares supported VLESS/REALITY endpoints from saved lists or Xray profiles, including DNS hostnames and Chrome/Firefox TLS fingerprints; provider routing is never installed. The 1 GbE port is management only; NanoPi adds no SNAT/masquerade.
 
 ## Scope boundary
 
@@ -12,6 +12,7 @@ The Home Assistant integration is a separate product and lives in **`NikaSir/ha-
 
 Only NanoPi R5S is supported. This is a bench-validation candidate: real-device acceptance, physical bypass and a 24-hour soak are required before release/household deployment.
 
+- [Policy and subscription import](docs/POLICY_V1_1.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Acceptance gates](docs/ACCEPTANCE.md)
 - [Rollback and bypass](docs/ROLLBACK.md)
@@ -52,4 +53,4 @@ tests/
 .github/workflows/
 ```
 
-Apply the prepared topology only within the approved maintenance window after reviewing the generated network plan and rollback command.
+Beta008 is a bench-only safety candidate: generated TUN never configures the host firewall or routes. Run `sh scripts/bench-routes.sh` as root on the separate NanoPi. The lab creates three private network namespaces, exercises explicit destination-scoped routing, checks management and DIRECT recovery after SIGKILL, and removes its namespaces with an independent timer. Live topology application and inline policy installation are intentionally blocked; the production route backend remains unaccepted.

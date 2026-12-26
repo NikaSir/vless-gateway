@@ -1,0 +1,14 @@
+#!/bin/sh /etc/rc.common
+# Optional bench-only boot recovery example. NOT installed by gateway installer.
+# shellcheck disable=SC2034
+START=05
+start() {
+ result=0
+ for d in /root/nikas-rollback-bench-*; do
+  [ -d "$d" ] && [ ! -L "$d" ] || continue
+  [ -f "$d/format" ] && [ ! -L "$d/format" ] || continue
+  [ -f "$d/guard.sh" ] && [ ! -L "$d/guard.sh" ] || { result=1; continue; }
+  /bin/sh "$d/guard.sh" recover "$d" || result=1
+ done
+ return "$result"
+}

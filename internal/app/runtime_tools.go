@@ -83,9 +83,7 @@ func (t RuleTool) CheckConfig(ctx context.Context, generation string) error {
 	if json.Unmarshal(b, &d) != nil {
 		return errors.New("active config invalid")
 	}
-	for i := range d.Route.RuleSet {
-		d.Route.RuleSet[i].Path = filepath.Join(generation, d.Route.RuleSet[i].Tag+".srs")
-	}
+	stageRulePaths(&d, t.Root, generation)
 	b, e = json.Marshal(d)
 	if e != nil {
 		return errors.New("staged config encoding failed")
@@ -96,4 +94,16 @@ func (t RuleTool) CheckConfig(ctx context.Context, generation string) error {
 		return errors.New("staged config unavailable")
 	}
 	return t.Checker.Check(ctx, p)
+}
+
+func stageRulePaths(d *singbox.Document, root, generation string) {
+	for i := range d.Route.RuleSet {
+		// The ads snapshot is tied to the installed policy release; a periodic
+		// RU/override refresh must not replace it or point at a missing file.
+		if d.Route.RuleSet[i].Tag == singbox.PinnedAdsTag {
+			d.Route.RuleSet[i].Path = filepath.Join(root, "rules", "policy", singbox.PinnedAdsTag+".srs")
+			continue
+		}
+		d.Route.RuleSet[i].Path = filepath.Join(generation, d.Route.RuleSet[i].Tag+".srs")
+	}
 }

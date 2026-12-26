@@ -43,15 +43,20 @@ type Reality struct {
 	ShortID   string `json:"short_id"`
 }
 type Outbound struct {
-	Type       string   `json:"type"`
-	Tag        string   `json:"tag"`
-	Outbounds  []string `json:"outbounds,omitempty"`
-	Default    string   `json:"default,omitempty"`
-	Server     string   `json:"server,omitempty"`
-	ServerPort uint16   `json:"server_port,omitempty"`
-	UUID       string   `json:"uuid,omitempty"`
-	Flow       string   `json:"flow,omitempty"`
-	TLS        *TLS     `json:"tls,omitempty"`
+	Type           string          `json:"type"`
+	Tag            string          `json:"tag"`
+	Outbounds      []string        `json:"outbounds,omitempty"`
+	Default        string          `json:"default,omitempty"`
+	Server         string          `json:"server,omitempty"`
+	ServerPort     uint16          `json:"server_port,omitempty"`
+	UUID           string          `json:"uuid,omitempty"`
+	Flow           string          `json:"flow,omitempty"`
+	TLS            *TLS            `json:"tls,omitempty"`
+	DomainResolver *DomainResolver `json:"domain_resolver,omitempty"`
+}
+type DomainResolver struct {
+	Server   string `json:"server"`
+	Strategy string `json:"strategy"`
 }
 type DNSServer struct {
 	Type       string `json:"type"`
@@ -62,9 +67,10 @@ type DNSServer struct {
 	TLS        *TLS   `json:"tls,omitempty"`
 }
 type DNSRule struct {
-	RuleSet []string `json:"rule_set,omitempty"`
-	Action  string   `json:"action"`
-	Server  string   `json:"server"`
+	DomainSuffix []string `json:"domain_suffix,omitempty"`
+	RuleSet      []string `json:"rule_set,omitempty"`
+	Action       string   `json:"action"`
+	Server       string   `json:"server,omitempty"`
 }
 type DNS struct {
 	Servers        []DNSServer `json:"servers"`
@@ -74,12 +80,13 @@ type DNS struct {
 	ReverseMapping bool        `json:"reverse_mapping"`
 }
 type Rule struct {
-	Inbound     []string `json:"inbound,omitempty"`
-	IPCIDR      []string `json:"ip_cidr,omitempty"`
-	IPIsPrivate bool     `json:"ip_is_private,omitempty"`
-	RuleSet     []string `json:"rule_set,omitempty"`
-	Action      string   `json:"action"`
-	Outbound    string   `json:"outbound,omitempty"`
+	Inbound      []string `json:"inbound,omitempty"`
+	DomainSuffix []string `json:"domain_suffix,omitempty"`
+	IPCIDR       []string `json:"ip_cidr,omitempty"`
+	IPIsPrivate  bool     `json:"ip_is_private,omitempty"`
+	RuleSet      []string `json:"rule_set,omitempty"`
+	Action       string   `json:"action"`
+	Outbound     string   `json:"outbound,omitempty"`
 }
 type RuleSet struct {
 	Type   string `json:"type"`

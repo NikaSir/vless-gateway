@@ -11,13 +11,18 @@ mkdir -p "$stage/bin" "$stage/rules/generations/initial" "$repo/dist"
 cp dist/gatewayd dist/gatewayctl "$stage/bin/"
 cp -Rp openwrt config VERSION LICENSE "$stage/"
 mkdir -p "$stage/scripts/lib"
-cp scripts/install.sh scripts/preflight.sh scripts/backup.sh scripts/restore.sh scripts/doctor.sh "$stage/scripts/"
-cp scripts/lib/common.sh scripts/lib/services.sh "$stage/scripts/lib/"
+cp scripts/install.sh scripts/preflight.sh scripts/backup.sh scripts/restore.sh scripts/doctor.sh scripts/bench-routes.sh scripts/bench-rollback-guard.sh scripts/bench-rollback-init scripts/bench-route-guard.sh scripts/bench-topology-guard.sh scripts/bench-host-recovery.sh scripts/bench-host-recovery-init scripts/live-topology-guard.sh scripts/live-topology-init scripts/direct-test-server.py scripts/live-single-vless.sh "$stage/scripts/"
+cp scripts/lib/common.sh scripts/lib/services.sh scripts/lib/bench-http.sh scripts/lib/single-trial-route.sh "$stage/scripts/lib/"
 if [ -d docs ]; then cp -Rp docs "$stage/"; fi
 # Execution plans are developer artifacts, not device installation inputs.
 if [ -d "$stage/docs/superpowers" ]; then rm -r "$stage/docs/superpowers"; fi
 checker=${SING_BOX_BIN:-$(sh scripts/fetch-sing-box-checker.sh amd64)}
 python3 scripts/fetch_rules.py "$stage/rules/generations/initial"
+# Ads are bound to this release, not to the asynchronously refreshed RU set.
+mkdir -p "$stage/rules/policy"
+mv "$stage/rules/generations/initial/category-ads.srs" "$stage/rules/policy/category-ads.srs"
+"$checker" rule-set decompile "$stage/rules/policy/category-ads.srs" -o "$stage/ads-check.json"
+rm "$stage/ads-check.json"
 for name in force-direct force-vless; do "$checker" rule-set compile "config/examples/$name.example.json" -o "$stage/rules/generations/initial/$name.srs"; done
 ln -s generations/initial "$stage/rules/current"
 python3 scripts/build_manifest.py "$stage" "$repo" "$epoch"

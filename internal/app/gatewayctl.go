@@ -50,6 +50,12 @@ func RunCLI(ctx context.Context, args []string, out io.Writer, uid int) error {
 		return errors.New("explicit subcommand required")
 	}
 	command := a[0]
+	if command == "single-trial-profile" {
+		if uid != 0 || len(a) != 3 {
+			return errors.New("root and source/output paths required")
+		}
+		return renderSingleTrial(a[1], a[2])
+	}
 	switch command {
 	case "status", "diagnostics":
 		if len(a) != 1 {
@@ -67,7 +73,7 @@ func RunCLI(ctx context.Context, args []string, out io.Writer, uid int) error {
 		default:
 			return errors.New("invalid mode")
 		}
-	case "validate", "render", "reload", "rules-update", "backup", "restore", "doctor", "preflight", "init-auth", "validate-input", "recover-config", "recover-rules":
+	case "validate", "render", "reload", "rules-update", "backup", "restore", "doctor", "preflight", "init-auth", "validate-input", "recover-config", "recover-rules", "import-list":
 		if uid != 0 {
 			return errors.New("root required")
 		}
@@ -111,6 +117,9 @@ func RunCLI(ctx context.Context, args []string, out io.Writer, uid int) error {
 		}
 		_, err = fmt.Fprintln(out, "preflight validated")
 		return err
+	}
+	if command == "import-list" {
+		return importSubscription(a[1:], out, root)
 	}
 	if command == "validate-input" {
 		r, e := config.Load(root)

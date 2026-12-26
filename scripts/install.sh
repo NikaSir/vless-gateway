@@ -27,10 +27,16 @@ while [ "$#" -gt 0 ]; do
  esac
 done
 case "$stage" in direct|policy) ;; *) printf '%s\n' 'Invalid stage' >&2; exit 1;; esac
+# beta008 cannot be used to silently activate unaccepted inline policy.
+[ "$stage" != policy ] || { printf '%s\n' 'inline policy is blocked pending bench acceptance' >&2; exit 1; }
+if [ "$apply_network" = 1 ] && [ "$system_root" = / ]; then
+ printf '%s\n' 'live topology application is blocked pending bench acceptance' >&2; exit 1
+fi
 [ -n "$config_dir" ] || { printf '%s\n' '--config-dir required' >&2; exit 1; }
 [ ! -L "$runtime" ] || { printf '%s\n' 'Runtime directory must not be a symlink' >&2; exit 1; }
 ctl=${GATEWAYCTL:-$base/bin/gatewayctl}
 [ -x "$ctl" ] || { printf '%s\n' 'Release gatewayctl unavailable' >&2; exit 1; }
+[ -s "$base/rules/policy/category-ads.srs" ] || { printf '%s\n' 'Release ads snapshot unavailable' >&2; exit 1; }
 work=$(mktemp -d)
 backup_path=
 rollback_needed=0
@@ -101,6 +107,11 @@ if [ ! -L "$runtime/rules/current" ]; then
  mkdir -p "$runtime/rules"
  cp -Rp "$base/rules/." "$runtime/rules/" || rollback_install
 fi
+# Preserve the existing RU/overrides generation on upgrades. Only the pinned
+# policy artifact is replaced in the same backup/install transaction.
+[ ! -L "$runtime/rules/policy" ] && [ ! -L "$runtime/rules/policy/category-ads.srs" ] || rollback_install
+mkdir -p "$runtime/rules/policy"
+atomic_copy "$base/rules/policy/category-ads.srs" "$runtime/rules/policy/category-ads.srs" || rollback_install
 for name in force-direct force-vless; do
  [ -f "$runtime/overrides/$name.json" ] || atomic_copy "$base/config/examples/$name.example.json" "$runtime/overrides/$name.json"
 done

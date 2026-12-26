@@ -35,6 +35,28 @@ with tarfile.open(archive) as tar:
         assert data[:4] == b"\x7fELF" and struct.unpack_from("<H", data, 18)[0] == 183
         assert version.encode() in data, f"Expected version {version} in {path}"
     assert members["rules/current"].linkname == "generations/initial"
+    ads = "rules/policy/category-ads.srs"
+    pin = json.loads((repo / "tools/rules.lock.json").read_text())["category-ads"]
+    data = tar.extractfile(members[ads]).read()
+    assert len(data) == pin["bytes"] and hashlib.sha256(data).hexdigest() == pin["sha256"]
+    assert ads in manifest["files"]
+    assert "rules/generations/initial/category-ads.srs" not in members
     assert "config/examples/secrets.example.json" in members
     assert "etc/nikas-vless/secrets.json" not in members
+    assert "scripts/bench-routes.sh" in manifest["files"]
+    assert "scripts/lib/bench-http.sh" in manifest["files"]
+    assert "scripts/bench-rollback-guard.sh" in manifest["files"]
+    assert "scripts/bench-rollback-init" in manifest["files"]
+    assert "scripts/bench-route-guard.sh" in manifest["files"]
+    assert "scripts/bench-topology-guard.sh" in manifest["files"]
+    assert "scripts/bench-host-recovery.sh" in manifest["files"]
+    assert "scripts/bench-host-recovery-init" in manifest["files"]
+    assert "scripts/live-topology-guard.sh" in manifest["files"]
+    assert "scripts/live-topology-init" in manifest["files"]
+    assert "scripts/live-single-vless.sh" in manifest["files"]
+    assert "scripts/lib/single-trial-route.sh" in manifest["files"]
+    assert "scripts/direct-test-server.py" in manifest["files"]
+    assert "openwrt/etc/init.d/nikas-live-topology-guard" not in members
+    assert "openwrt/etc/init.d/nikas-host-recovery-bench" not in members
+    assert "openwrt/etc/init.d/nikas-rollback-bench" not in members
 print("ARM64 archive content, metadata and checksums valid")
