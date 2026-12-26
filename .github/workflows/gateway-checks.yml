@@ -42,6 +42,7 @@ jobs:
           uci_test=$(mktemp -d)
           sh tests/openwrt/fetch-uci-test-cli.sh "$uci_test"
           PATH="$uci_test:$PATH" sh tests/openwrt/test_topology_uci.sh
+          PATH="$uci_test/fixture:$PATH" NIKAS_UCI_STAGED_TEST_DIR="$uci_test/staged" sh tests/openwrt/test_topology_uci.sh
           rm -r "$uci_test"
           sh tests/install/test_preflight.sh
           sh tests/install/test_bench_gate.sh

@@ -24,9 +24,22 @@ config uhttpd 'main'
  option cert '/etc/uhttpd.crt'
  option key '/etc/uhttpd.key'
 UCI
+staged=${NIKAS_UCI_STAGED_TEST_DIR:-}
+if [ -n "$staged" ]; then
+ case "$staged" in /tmp/*/staged) ;; *) exit 1;; esac
+ [ "$(command -v uci)" = "${staged%/staged}/fixture/uci" ] || exit 1
+ [ -d "$staged" ] && [ ! -e "$staged/dropbear" ] || exit 1
+ uci -q -c "$src" set 'dropbear.@dropbear[0].PasswordAuth=on'
+ [ "$(uci -q -c "$src" get 'dropbear.@dropbear[0].PasswordAuth')" = on ]
+ cp "$staged/dropbear" "$src/staged-before"
+fi
 out=$(sh "$guard" prepare-uci "$d" "$src")
 printf '%s\n' "$out" | grep -qx FIXTURE_UCI_PARSED
-read_uci() { uci -q -c "$d/candidate" -t "$d/delta" get "$1"; }
+# Read candidate bytes under private alias names too, so the planted
+# default delta for the real package name cannot contaminate assertions.
+mkdir -m 700 "$d/verify"
+for f in network firewall dhcp dropbear uhttpd; do cp "$d/candidate/$f" "$d/verify/verified_$f"; done
+read_uci() { uci -q -c "$d/verify" -t "$d/delta" get "verified_$1"; }
 [ "$(read_uci 'dropbear.@dropbear[0].Interface')" = nikas_mgmt ]
 [ "$(read_uci 'dropbear.@dropbear[0].PasswordAuth')" = off ]
 [ "$(read_uci 'dropbear.@dropbear[0].RootPasswordAuth')" = off ]
@@ -38,4 +51,18 @@ read_uci() { uci -q -c "$d/candidate" -t "$d/delta" get "$1"; }
 [ "$(read_uci 'network.nikas_up.auto')" = 0 ]
 [ "$(read_uci 'network.nikas_down.auto')" = 0 ]
 sh "$guard" host-unchanged "$d" "$src" | grep -qx SOURCE_UNCHANGED
+if [ -n "$staged" ]; then
+ sh "$guard" arm "$d"
+ sh "$guard" timer "$d" 10 & p=$!
+ n=0
+ until [ -f "$d/ready" ]; do kill -0 "$p"; n=$((n+1)); [ "$n" -le 50 ]; sleep 0.1; done
+ sh "$guard" apply "$d"
+ wait "$p"
+ status=$(sh "$guard" status "$d")
+ printf '%s\n' "$status" | grep -qx STATE=rolledback
+ sh "$guard" host-unchanged "$d" "$src" | grep -qx SOURCE_UNCHANGED
+ cmp -s "$staged/dropbear" "$src/staged-before"
+ [ "$(uci -q -c "$src" get 'dropbear.@dropbear[0].PasswordAuth')" = on ]
+ echo UCI_STAGED_EDIT_UNCHANGED
+fi
 echo TOPOLOGY_REAL_UCI_OK

@@ -90,8 +90,16 @@ Required shadow test: DEVICE_UCI_PARSED, PREPARED, ARMED, APPLIED, then
 STATE=rolledback, FILES=BASELINE, SOURCE_UNCHANGED after expiry. Repeat
 with explicit commit and verify FILES=CANDIDATE remains after expiry and
 SOURCE_UNCHANGED. CI uses the exact OpenWrt 24.10.2 UCI source pin against
-private fixtures (TOPOLOGY_REAL_UCI_OK), plus partial publication recovery,
+private fixtures (TOPOLOGY_REAL_UCI_OK), plus preservation of a deliberately planted staged edit in a private default-delta path (UCI_STAGED_EDIT_UNCHANGED), partial publication recovery,
 foreign-write/corruption/symlink refusal (TOPOLOGY_JOURNAL_OK). On-device
 procd/actual UCI source testing is distinct. No real network reload,
 physical reassignment, live rollback or release acceptance follows from
 these markers.
+
+For a future, separately approved isolated physical trial, require fresh SSH
+and authenticated LuCI through Mac directly on eth0 with both transit
+cables absent. Verify management remains unavailable on both isolated data
+sides over IPv4 and any enabled IPv6, and that no unintended DHCP, DHCPv6
+or IPv6 router advertisements escape. A reused session, Wi-Fi route or old
+bridge login is not evidence. Verify physical console/bypass separately;
+Ethernet management is not a hardware console.
