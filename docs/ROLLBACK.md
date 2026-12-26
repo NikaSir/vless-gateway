@@ -1,8 +1,8 @@
 # Rollback and physical bypass
 
-## Beta007 bench rollback
+## Beta008 bench rollback
 
-The isolated lab uses unique private namespaces and an independent 60-second timer, not the physical firewall or host routing. `HOST_UNCHANGED` confirms host IPv4 route/rule snapshots and nft table names match. If a prior beta005 auto_redirect run left the exact persistent include mentioned in DEPLOYMENT.md, inspect it before any trial, back up that exact generated file, validate fw4 and recover using the local console/reboot. Do not delete arbitrary fw4 includes or flush the firewall. The live topology and policy installer is blocked in beta007; live timed rollback remains a separate acceptance gate.
+The isolated lab uses unique private namespaces and an independent 60-second timer, not the physical firewall or host routing. `HOST_UNCHANGED` confirms host IPv4 route/rule snapshots and nft table names match. If a prior beta005 auto_redirect run left the exact persistent include mentioned in DEPLOYMENT.md, inspect it before any trial, back up that exact generated file, validate fw4 and recover using the local console/reboot. Do not delete arbitrary fw4 includes or flush the firewall. The live topology and policy installer is blocked in beta008; live timed rollback remains a separate acceptance gate.
 
 ## Software DIRECT
 
@@ -37,3 +37,12 @@ Configuration activation records `config.json.transaction` before publication an
 Software cannot bridge an unpowered NanoPi. Identify labeled cables and the original UXG-Max WAN profile before disconnecting anything. Restore that profile's pre-NanoPi addressing/DNS, then connect Keenetic directly to the selected UXG-Max WAN using the bypass cable.
 
 Expected: UXG-Max uses its original Keenetic-side WAN settings, and new internet/DNS sessions work on TverLine and LTE. If bypass fails, verify the original profile, cable labels, selected WAN port and provider status locally. Do not add temporary NanoPi masquerade to hide a missing return route. Reinsert NanoPi only after bench acceptance.
+
+Beta008 adds a *synthetic* persistent journal and timer. Its only payload is
+one literal test file. The prepare/arm/apply ordering journals the pending
+state before mutation; file lock serializes expiry and explicit commit.
+A fresh invocation can restore the pending file without the original script
+or SSH session. The optional boot hook is deliberately not installed by
+default. A successful synthetic recovery is not proof of network or firmware
+recovery; retain the off-board configuration backup, package inventory,
+independent management path, and physical bypass before live trials.

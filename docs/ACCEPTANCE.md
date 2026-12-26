@@ -1,4 +1,4 @@
-# Acceptance record — 1.0.0-beta007
+# Acceptance record — 1.0.0-beta008
 
 Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC roles, expected/actual result and pass/fail/untested for every check. Keep endpoint values and credentials out of shared evidence. Repository checks do not prove FriendlyWrt kernel/service behavior.
 
@@ -7,7 +7,9 @@ Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC ro
 - Record the beta005 isolated TUN /32 success separately from the rejected auto_redirect trial. SSH was restored by reboot; the persistent fw4 include and four residual rules were later confirmed, backed up and removed; a clean reboot confirmed no test rules. Exact lockout cause unproven.
 - Beta006: validate generated TUN without auto_route/auto_redirect and rejection of live installation. Run `scripts/bench-routes.sh`; its local HTTP flow, independent namespace watchdog, source-scoped route, management reachability, hard-child-failure DIRECT fallback and host resource comparison must pass. Test actual FriendlyWrt separately from Linux CI. This is not inline policy acceptance.
 - On 26 December 2026, the NanoPi FriendlyWrt 24.10.2 isolated beta006 lab returned HTTP 403 before TUN initialization. Changing only the synthetic index.html from 0600 to 0644 resolved the error. All five markers were observed with that temporary lab patch: BEFORE_DIRECT_OK, DURING_TUN_OK, CHILD_FAILURE_DIRECT_OK, AFTER_DIRECT_OK, HOST_UNCHANGED. This confirms the scoped IPv4 lab, not actual VPN egress or live topology. Beta007 packages that fix with a regression test; its unmodified package must be rerun on device.
-- Real physical interface assignment, independent out-of-band console, timed rollback of live topology, IPv6 and inline tests are still required. Do not apply a live topology in beta007.
+- On 26 December 2026 the stock beta007 archive verified and all five markers passed on the actual device. A separate parent SIGKILL test returned INDEPENDENT_WATCHDOG_OK; host default route and nft table names remained intact. A transient procd service restored a synthetic file after its launcher was killed (PROCD_ROLLBACK_OK). A configuration archive was copied off-board and SHA-256 matched; this was not a full firmware image or a restore test.
+- Beta008 adds persistent synthetic rollback journals and an optional, non-installed boot-recovery hook. Test prepare, arm, timer readiness, apply, expiry, explicit commit, repeated recovery, corrupted baseline refusal, and recovery of pending state with a fresh process. Actual procd and reboot tests are separate from CI; no live root routing or physical port changes are permitted.
+- Real physical interface assignment, independent out-of-band console, timed rollback of live topology, IPv6 and inline tests are still required. Do not apply a live topology in beta008.
 
 ## Bench gate
 

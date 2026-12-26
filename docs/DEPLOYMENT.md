@@ -1,6 +1,6 @@
 # NanoPi R5S deployment
 
-Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta007 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
+Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta008 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
 
 ## Preparation and MAC inventory
 
@@ -24,7 +24,7 @@ sing-box version
 bin/gatewayctl --config-root /root/nikas-prepared preflight
 ```
 
-Expected: 1.0.0-beta007, sing-box 1.12.22 with with_clash_api, and preflight validated. Hardware, overlap or reserved-resource errors stop deployment. The private sing-box DNS listener is now 127.0.0.1:15353 (TCP and UDP), forwarded first by dnsmasq and checked by gatewayd; multicast DNS on 5353 remains untouched. Live preflight briefly probes both bind protocols and refuses an occupied port, including managed upgrades; review and stop only the owned gateway service during a separately authorized maintenance window if needed, never an unrelated service. An inventory-file simulation is not live socket evidence. No live configuration changed; rollback here is to leave the current system in service.
+Expected: 1.0.0-beta008, sing-box 1.12.22 with with_clash_api, and preflight validated. Hardware, overlap or reserved-resource errors stop deployment. The private sing-box DNS listener is now 127.0.0.1:15353 (TCP and UDP), forwarded first by dnsmasq and checked by gatewayd; multicast DNS on 5353 remains untouched. Live preflight briefly probes both bind protocols and refuses an occupied port, including managed upgrades; review and stop only the owned gateway service during a separately authorized maintenance window if needed, never an unrelated service. An inventory-file simulation is not live socket evidence. No live configuration changed; rollback here is to leave the current system in service.
 
 Prepare local files:
 
@@ -34,11 +34,11 @@ sh scripts/install.sh --config-dir /root/nikas-prepared --secrets-file /root/nik
 
 Expected: a timestamped backup and exact restore command, validated config, and /etc/nikas-vless/network-plan/. Save the printed rollback command locally and inspect the plan. Existing secrets are preserved; independent API/Clash tokens are generated locally.
 
-## Beta007 isolated route acceptance only
+## Beta008 isolated route acceptance only
 
 The beta005 on-device auto_route/auto_redirect trial lost SSH. Source review of sing-tun v0.7.11 and physical inspection confirmed a persistent OpenWrt include (`/etc/nftables.d/0-sing-box-auto-redirect.nft`) plus four fw4 rules survived reboot. This proves an incomplete cleanup; the exact cause of the lockout was not captured. The file was moved to a local recovery backup and a clean reboot verified no test rules. Do not repeat host auto_redirect, clone fw4 into a network namespace (the filesystem is still shared), or reload fw4 from an unprotected SSH trial.
 
-Beta007 generates a TUN without auto_route or auto_redirect. It blocks live `--apply-network` and policy installation until an explicit production route backend and management rollback have been accepted. Do not upgrade a working gateway with this bench build. The prior installation runbooks are not authorization to apply policy. For this stage, extract the candidate into a new private `/tmp` directory, verify its hash and version, and run only:
+Beta008 generates a TUN without auto_route or auto_redirect. It blocks live `--apply-network` and policy installation until an explicit production route backend and management rollback have been accepted. Do not upgrade a working gateway with this bench build. The prior installation runbooks are not authorization to apply policy. For this stage, extract the candidate into a new private `/tmp` directory, verify its hash and version, and run only:
 
 ```sh
 sh scripts/bench-routes.sh
@@ -74,3 +74,49 @@ Before any host routing trial:
    independent management and rollback armed, then consider inline DIRECT.
    Verify DNS, tunnel failure, new sessions, IPv6 handling and recovery;
    never count the synthetic HTTP result as real VLESS egress.
+
+## Beta008 persistent recovery bench (synthetic only)
+
+The normal gateway installer still rejects live `--apply-network` and policy
+activation. The new guard is independent of that installer; it writes only a
+private, single-use test journal under /root (or /tmp for unit tests). It
+never writes system configuration, physical interfaces, routing, firewall
+rules or provider secrets. The existing namespace routing lab is unchanged.
+
+With the verified extracted package, run on the separate FriendlyWrt device:
+
+```sh
+d=/root/nikas-rollback-bench-$(date +%Y%m%d%H%M%S)
+sh scripts/bench-rollback-guard.sh start "$d"
+sleep 25
+sh "$d/guard.sh" status "$d"
+sh "$d/guard.sh" clean-service "$d"
+```
+
+Expected: PREPARED, ARMED, APPLIED, then STATE=rolledback and
+PAYLOAD=BASELINE. The procd worker lives independently of the SSH launcher.
+The journal and copied executable survive reboot. Explicit commit is a
+separate test: create a new unique journal, run start, verify APPLIED, then
+run `sh "$d/guard.sh" commit "$d"` before expiry; after the deadline
+STATE=committed and PAYLOAD=CANDIDATE must remain. Closed journal directories
+are retained as evidence; never reuse an identifier.
+
+The optional `scripts/bench-rollback-init` is a *bench-only* startup example,
+not part of the active OpenWrt overlay and not enabled by package extraction
+or installer. A fresh process can recover a pending journal immediately;
+automatic execution during a real reboot requires separate owner approval
+to install/enable the isolated startup hook, then a controlled reboot and
+evidence. Do not treat simulated boot recovery as a real reboot result.
+No actual network rollback is implemented or claimed by this candidate.
+
+### Management design for later physical commissioning
+
+Use the single native 1 GbE interface for management only and the two
+2.5 GbE interfaces as upstream/downstream. Assign management a collision-free
+static subnet, no default route and no forwarding. Keep SSH and LuCI reachable
+only from the authorized management network; preserve the current LAN SSH
+until the separate path is independently verified. An Ethernet management
+path is not hardware out-of-band: it still depends on the kernel and firewall.
+A real host rollback must be demonstrated first, including restoration after
+reboot and failure of connectivity. Keep a serial/physical bypass fallback
+available. No port migration or firewall change is authorized by this package.

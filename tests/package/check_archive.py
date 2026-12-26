@@ -45,4 +45,7 @@ with tarfile.open(archive) as tar:
     assert "etc/nikas-vless/secrets.json" not in members
     assert "scripts/bench-routes.sh" in manifest["files"]
     assert "scripts/lib/bench-http.sh" in manifest["files"]
+    assert "scripts/bench-rollback-guard.sh" in manifest["files"]
+    assert "scripts/bench-rollback-init" in manifest["files"]
+    assert "openwrt/etc/init.d/nikas-rollback-bench" not in members
 print("ARM64 archive content, metadata and checksums valid")

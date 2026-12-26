@@ -4,6 +4,12 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta008] — persistent rollback bench
+
+- Add a durable, locked, single-use synthetic transaction journal; persist the pending state before changes, apply only with a ready timer, recover idempotently and require an explicit commit. A late timer cannot roll back a committed transaction. Invalid baselines are refused.
+- Add transient procd timer startup and an optional bench-only boot recovery example (not installed/enabled). Persist the guard outside /tmp for a separately approved reboot test. Neither script touches live network, firewall, UCI, or physical ports.
+- Record physical beta007 and procd probe results; retain production installer gates and independent management acceptance.
+
 ## [1.0.0-beta007] — bench compatibility correction
 
 - Make only the synthetic lab HTTP response file mode 0644, keeping its parent directories private. FriendlyWrt uhttpd rejects mode 0600; Python HTTP server did not exercise this check. Add mode/body regression and package the fixture helper.
