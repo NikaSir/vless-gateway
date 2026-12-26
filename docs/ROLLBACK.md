@@ -1,5 +1,9 @@
 # Rollback and physical bypass
 
+## Beta006 bench rollback
+
+The isolated lab uses unique private namespaces and an independent 60-second timer, not the physical firewall or host routing. `HOST_UNCHANGED` confirms host IPv4 route/rule snapshots and nft table names match. If a prior beta005 auto_redirect run left the exact persistent include mentioned in DEPLOYMENT.md, inspect it before any trial, back up that exact generated file, validate fw4 and recover using the local console/reboot. Do not delete arbitrary fw4 includes or flush the firewall. The live topology and policy installer is blocked in beta006; live timed rollback remains a separate acceptance gate.
+
 ## Software DIRECT
 
 Verify management/console access and inspect gatewayctl status before stopping interception:

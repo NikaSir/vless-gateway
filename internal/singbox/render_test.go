@@ -18,8 +18,8 @@ func TestRenderPolicyAndIsolation(t *testing.T) {
 	if e = json.Unmarshal(b, &d); e != nil {
 		t.Fatal(e)
 	}
-	if d.Inbounds[0].InterfaceName != "nikas-tun0" || d.Inbounds[0].IncludeInterface[0] != "data-down" || d.Inbounds[0].IPRoute2TableIndex != 20220 || d.Inbounds[0].IPRoute2RuleIndex != 9020 {
-		t.Fatal("TUN isolation wrong")
+	if in := d.Inbounds[0]; in.InterfaceName != "nikas-tun0" || in.AutoRoute || in.AutoRedirect || len(in.IncludeInterface) != 0 || in.IPRoute2TableIndex != 0 || in.IPRoute2RuleIndex != 0 {
+		t.Fatal("renderer must not enable autonomous host routing or firewall reload")
 	}
 	if d.Route.Final != "vless-active" || d.Outbounds[0].Default != "direct" {
 		t.Fatal("unsafe default")

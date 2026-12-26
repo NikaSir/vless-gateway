@@ -43,4 +43,5 @@ with tarfile.open(archive) as tar:
     assert "rules/generations/initial/category-ads.srs" not in members
     assert "config/examples/secrets.example.json" in members
     assert "etc/nikas-vless/secrets.json" not in members
+    assert "scripts/bench-routes.sh" in manifest["files"]
 print("ARM64 archive content, metadata and checksums valid")

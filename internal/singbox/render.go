@@ -19,10 +19,12 @@ func Render(r config.Runtime) ([]byte, error) {
 	if u != nil && u.Host != "" {
 		addr = u.Host
 	}
+	// TUN only: sing-tun v0.7.11 auto_redirect rewrites persistent OpenWrt
+	// fw4 includes and reloads the firewall. Routing must be explicitly staged.
 	// New UDP DNS servers use the direct dialer by default; detouring to an
 	// empty direct outbound fails at runtime in sing-box 1.12.22.
 	d := Document{Log: map[string]any{"level": "error", "timestamp": true},
-		Inbounds:     []Inbound{{Type: "tun", Tag: "tun-in", InterfaceName: "nikas-tun0", Address: []string{"172.31.255.1/30"}, AutoRoute: true, AutoRedirect: true, IncludeInterface: []string{r.Hardware.Interface(config.Downstream)}, IPRoute2TableIndex: 20220, IPRoute2RuleIndex: 9020, FallbackIndex: 32760, InputMark: "0x2023", OutputMark: "0x2024", MTU: 1500, Stack: "system"}, {Type: "direct", Tag: "dns-in", Listen: "127.0.0.1", ListenPort: config.LocalDNSPort}},
+		Inbounds:     []Inbound{{Type: "tun", Tag: "tun-in", InterfaceName: "nikas-tun0", Address: []string{"172.31.255.1/30"}, MTU: 1500, Stack: "system"}, {Type: "direct", Tag: "dns-in", Listen: "127.0.0.1", ListenPort: config.LocalDNSPort}},
 		Outbounds:    []Outbound{{Type: "selector", Tag: "vless-active", Outbounds: []string{"vless-de", "vless-nl", "direct"}, Default: "direct"}, {Type: "direct", Tag: "direct"}},
 		DNS:          DNS{Servers: []DNSServer{{Type: "udp", Tag: "dns-direct", Server: s.DirectResolver}, {Type: "tls", Tag: "dns-encrypted", Server: s.EncryptedResolver, ServerPort: 853, Detour: "vless-active", TLS: &TLS{Enabled: true, ServerName: s.EncryptedServerName}}}, Rules: policyDNSRules(), Final: "dns-encrypted", Strategy: "ipv4_only", ReverseMapping: true},
 		Experimental: Experimental{ClashAPI: ClashAPI{addr, r.Auth.ClashToken}, CacheFile: CacheFile{Enabled: false}},

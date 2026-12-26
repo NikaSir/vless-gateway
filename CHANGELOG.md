@@ -4,6 +4,12 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta006] — isolated bench candidate
+
+- Disable sing-box auto_route and auto_redirect in generated TUN configuration. On FriendlyWrt, sing-tun v0.7.11 writes an OpenWrt fw4 include and reloads the firewall; the rejected beta005 trial lost SSH and left persistent rules after reboot. Exact loss-of-management cause remains unproven.
+- Add isolated client/router/upstream routing lab, explicit destination-scoped policy route, real local HTTP and management checks, hard-kill DIRECT fallback, independent timed namespace cleanup and host baseline comparison. Add a CI watchdog test and package the lab script.
+- Reject live topology application and policy installation in this candidate. No production inline routing or rollback claim yet; real device acceptance and out-of-band management design are mandatory.
+
 ## [1.0.0-beta005] — bench candidate
 
 - Move private DNS listener, dnsmasq forwarding and daemon health probe to loopback port 15353, avoiding the observed FriendlyWrt multicast DNS port 5353 collision. Keep direct DNS fallback and policy unchanged.

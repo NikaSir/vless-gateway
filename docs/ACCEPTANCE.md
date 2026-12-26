@@ -1,6 +1,12 @@
-# Acceptance record — 1.0.0-beta005
+# Acceptance record — 1.0.0-beta006
 
 Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC roles, expected/actual result and pass/fail/untested for every check. Keep endpoint values and credentials out of shared evidence. Repository checks do not prove FriendlyWrt kernel/service behavior.
+
+## Beta006 route safety gate
+
+- Record the beta005 isolated TUN /32 success separately from the rejected auto_redirect trial. SSH was restored by reboot; the persistent fw4 include and four residual rules were later confirmed, backed up and removed; a clean reboot confirmed no test rules. Exact lockout cause unproven.
+- Beta006: validate generated TUN without auto_route/auto_redirect and rejection of live installation. Run `scripts/bench-routes.sh`; its local HTTP flow, independent namespace watchdog, source-scoped route, management reachability, hard-child-failure DIRECT fallback and host resource comparison must pass. Test actual FriendlyWrt separately from Linux CI. This is not inline policy acceptance.
+- Real physical interface assignment, independent out-of-band console, timed rollback of live topology, IPv6 and inline tests are still required. Do not apply a live topology in beta006.
 
 ## Bench gate
 
