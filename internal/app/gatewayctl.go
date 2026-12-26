@@ -50,6 +50,12 @@ func RunCLI(ctx context.Context, args []string, out io.Writer, uid int) error {
 		return errors.New("explicit subcommand required")
 	}
 	command := a[0]
+	if command == "single-trial-profile" {
+		if uid != 0 || len(a) != 3 {
+			return errors.New("root and source/output paths required")
+		}
+		return renderSingleTrial(a[1], a[2])
+	}
 	switch command {
 	case "status", "diagnostics":
 		if len(a) != 1 {

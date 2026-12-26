@@ -4,6 +4,12 @@ All notable project changes are recorded here.
 
 ## [Unreleased]
 
+## [1.0.0-beta014] — one VLESS, one client, one destination trial
+
+- Derive a private TUN config from the existing local single-VLESS SOCKS profile, with auto_route and auto_redirect disabled. No imported listeners, DNS or experimental state.
+- Factory topology only: an explicit single-source and single-destination IPv4 policy route; independent 120-second procd timer and owned-object rollback. No persistent changes or commit; production installer remains blocked.
+- Add model and real namespace scope/cleanup checks; real VLESS transit on NanoPi remains a physical acceptance gate.
+
 ## [1.0.0-beta013] — isolated scoped DIRECT transit candidate
 
 - Preserve the successful beta012 management-only profile, add isolated static addresses on both data ports and exact IPv4 ICMP/TCP 8080 forwarding from a designated downstream host to a designated upstream host; no NAT/default route/DHCP/RA/DNS service.

@@ -1,6 +1,6 @@
 # NanoPi R5S deployment
 
-Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta013 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
+Supported: NanoPi R5S LTS 4+64 GB, FriendlyWrt 24.10.2, sing-box 1.12.22 with Clash API. Build 1.0.0-beta014 is a bench candidate, not an OS image. Keep local console access and the labeled physical bypass cable available.
 
 ## Preparation and MAC inventory
 
@@ -295,3 +295,27 @@ STATE=rolledback, FILES=BASELINE and the new boot is verified. Recovery
 uses the same physical console and close action as beta012. The
 management-only activate action retains its verified 300-second
 duration; DIRECT uses 600 seconds.
+
+## Beta014 single-destination physical VLESS test
+
+This is **not** an inline installation, and changes no UCI, firewall, DNS, permanent service or physical port assignment. The real DIRECT path and the local loopback SOCKS VLESS path were individually confirmed on the physical NanoPi; the new test proves whether one forwarded client flow can use the tunnel. Keep the known independent console and physical bypass available; leave the home router and other equipment unchanged. Only the test laptop connects to the dedicated NanoPi LAN and uses its already verified local profile. No actual provider values belong in this repository.
+
+After archive verification, select a current public IPv4 HTTPS test endpoint and check a DIRECT request from the wired laptop using a temporary host-only route (no default route). Run from SSH on that laptop in the extracted package:
+
+```sh
+sh scripts/live-single-vless.sh preflight /root/private-profile/config.json 192.168.2.225 PUBLIC_TEST_IPV4
+# Only after separate physical trial approval:
+sh scripts/live-single-vless.sh start /root/private-profile/config.json 192.168.2.225 PUBLIC_TEST_IPV4
+```
+
+The example client address must match SSH_CONNECTION. The source must be a private 0600 one-VLESS SOCKS profile. The renderer copies the sole outbound, and sing-box checks the derived config before any route. A transient independent 120-second procd deadline is armed before the new TUN and before the route. Expect SINGLE_TRIAL_ARMED and SINGLE_TRIAL_ACTIVE_120S_FROM_ARM. Test from Mac with its own VPN/proxy off and an explicit host route via NanoPi; use curl --resolve with the selected IPv4 and normal certificate validation. Compare DIRECT and VLESS egress, verify local SSH while the candidate is active, and verify DIRECT again after deadline. Do not copy private output or real addresses to the repository.
+
+```sh
+sh scripts/live-single-vless.sh status
+# Optional early termination:
+sh scripts/live-single-vless.sh rollback
+sh scripts/live-single-vless.sh status
+sh scripts/live-single-vless.sh close
+```
+
+Expect STATE=rolledback, empty RULE/ROUTE and TUN_ABSENT before close. Close removes the derived profile and stops its timer; no commit is supported. A subsequent start requires a new trial. Refuse foreign routes rather than deleting them. If live forwarding blocks TUN, allow automatic rollback; do not modify firewall during this test. No full traffic, DNS, IPv6 or inline behavior is established by this gate.
