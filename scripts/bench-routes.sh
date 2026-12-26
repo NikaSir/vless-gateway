@@ -3,6 +3,7 @@
 # network, fw4 reload or provider credential is used. Linux/OpenWrt iproute2.
 set -eu
 umask 077
+case ${1:-} in "") transaction=0;; --transaction) transaction=1;; *) echo "Invalid bench mode" >&2; exit 1;; esac
 script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
 # shellcheck source=scripts/lib/bench-http.sh
 . "$script_dir/lib/bench-http.sh"
@@ -95,6 +96,59 @@ i=0
 while ! ip -n "$r" link show lab-tun >/dev/null 2>&1; do
  kill -0 "$sb"; i=$((i + 1)); [ "$i" -le 10 ]; sleep 1
 done
+if [ "$transaction" -eq 1 ]; then
+ guard() { ip netns exec "$r" sh "$script_dir/bench-route-guard.sh" "$@"; }
+ txn_reject() { if guard "$@" >/dev/null 2>&1; then echo "Unexpected transaction success: $1" >&2; exit 1; fi; }
+ start_txn() {
+  journal=$1
+  guard prepare "$journal"
+  txn_reject apply "$journal"
+  guard arm "$journal"
+  ip netns exec "$r" sh "$script_dir/bench-route-guard.sh" timer "$journal" 10 & worker=$!
+  j=0
+  until [ -f "$journal/ready" ]; do
+   kill -0 "$worker"; j=$((j+1)); [ "$j" -le 8 ]; sleep 1
+  done
+ }
+ # Refuse a pre-existing, foreign route and leave it intact.
+ ip -n "$r" -4 route add blackhole 198.18.253.1/32 table 20220
+ txn_reject prepare "$work/txn-conflict"
+ ip -n "$r" -4 route show table 20220 | grep -q '^blackhole 198.18.253.1'
+ ip -n "$r" -4 route del blackhole 198.18.253.1/32 table 20220
+ echo TXN_FOREIGN_REFUSED
+ # Compare complete namespace routing snapshots while TUN stays alive.
+ ip -n "$r" -4 rule show > "$work/txn-base-rules"
+ ip -n "$r" -4 route show table all > "$work/txn-base-routes"
+ direct_restored() {
+  lookup | grep -q 'dev labup'
+  ip -n "$r" -4 rule show | cmp -s - "$work/txn-base-rules"
+  ip -n "$r" -4 route show table all | cmp -s - "$work/txn-base-routes"
+  request; management; kill -0 "$sb"
+ }
+ start_txn "$work/txn-timeout"
+ echo TXN_UNARMED_REFUSED
+ guard apply "$journal"
+ lookup | grep -q 'dev lab-tun'; request; management
+ wait "$worker"
+ guard status "$journal" | grep -qx 'STATE=rolledback'
+ direct_restored
+ echo TXN_TIMER_ROLLBACK_OK
+ start_txn "$work/txn-commit"
+ guard apply "$journal"; guard commit "$journal"
+ wait "$worker"
+ guard status "$journal" | grep -qx 'STATE=committed'
+ lookup | grep -q 'dev lab-tun'; request; management
+ guard release "$journal"; direct_restored
+ echo TXN_COMMIT_OK
+ # Simulate interruption between route add and rule add, before applied marker.
+ journal="$work/txn-partial"
+ guard prepare "$journal"; guard arm "$journal"
+ ip -n "$r" -4 route add 198.18.254.10/32 dev lab-tun table 20220
+ guard recover "$journal"; guard recover "$journal"
+ guard status "$journal" | grep -qx 'STATE=rolledback'
+ direct_restored
+ echo TXN_PARTIAL_ROLLBACK_OK
+fi
 # One namespace-local, destination-scoped route, rule added last. No auto_route,
 # no fw4 chain and no default host interception. Management never matches.
 ip -n "$r" -4 route add 198.18.254.10/32 dev lab-tun table 20220

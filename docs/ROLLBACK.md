@@ -46,3 +46,20 @@ or SSH session. The optional boot hook is deliberately not installed by
 default. A successful synthetic recovery is not proof of network or firmware
 recovery; retain the off-board configuration backup, package inventory,
 independent management path, and physical bypass before live trials.
+
+## Beta009: real kernel objects in the isolated lab
+
+Run `sh scripts/bench-routes.sh --transaction` as root on the bench device.
+The route guard rejects the host namespace and binds a private journal to the
+unique lab router namespace identity. It owns only rule 9020 (labdata,
+198.18.254.10/32, lookup 20220) and that table's single host route via lab-tun.
+The journal must be armed and the timer ready prior to application. It refuses
+foreign entries, removes the exact rule first and route second, and compares
+the complete before/after IPv4 routing snapshots in the lab. No default
+route, physical interface, fw4 rule, or UCI configuration is changed.
+The independent test timer expires with the TUN still running; explicit
+commit is preserved and an explicit bench release restores DIRECT. The
+partial-application fixture tests recovery after route addition before rule
+addition. This is a namespace-only test, not a persistent production route
+guard; reboot destroys the lab namespaces by design. Live topology and
+policy installation remain blocked.

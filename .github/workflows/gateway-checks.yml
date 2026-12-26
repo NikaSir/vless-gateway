@@ -54,6 +54,7 @@ jobs:
           sudo env PATH="$PATH" sh tests/openwrt/test_live_fail_open.sh
           sudo env PATH="$PATH" SING_BOX_BIN="$SING_BOX_BIN" sh scripts/bench-routes.sh
           sudo env PATH="$PATH" SING_BOX_BIN="$SING_BOX_BIN" sh tests/openwrt/test_lab_watchdog.sh
+          sudo env PATH="$PATH" SING_BOX_BIN="$SING_BOX_BIN" sh tests/openwrt/test_route_transaction.sh
       - name: Deterministic ARM64 archive
         id: package
         run: |

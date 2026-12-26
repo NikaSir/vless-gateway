@@ -1,4 +1,4 @@
-# Acceptance record — 1.0.0-beta008
+# Acceptance record — 1.0.0-beta009
 
 Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC roles, expected/actual result and pass/fail/untested for every check. Keep endpoint values and credentials out of shared evidence. Repository checks do not prove FriendlyWrt kernel/service behavior.
 
@@ -9,7 +9,8 @@ Record archive SHA-256, exact versions, UTC start/end, operator, physical MAC ro
 - On 26 December 2026, the NanoPi FriendlyWrt 24.10.2 isolated beta006 lab returned HTTP 403 before TUN initialization. Changing only the synthetic index.html from 0600 to 0644 resolved the error. All five markers were observed with that temporary lab patch: BEFORE_DIRECT_OK, DURING_TUN_OK, CHILD_FAILURE_DIRECT_OK, AFTER_DIRECT_OK, HOST_UNCHANGED. This confirms the scoped IPv4 lab, not actual VPN egress or live topology. Beta007 packages that fix with a regression test; its unmodified package must be rerun on device.
 - On 26 December 2026 the stock beta007 archive verified and all five markers passed on the actual device. A separate parent SIGKILL test returned INDEPENDENT_WATCHDOG_OK; host default route and nft table names remained intact. A transient procd service restored a synthetic file after its launcher was killed (PROCD_ROLLBACK_OK). A configuration archive was copied off-board and SHA-256 matched; this was not a full firmware image or a restore test.
 - Beta008 adds persistent synthetic rollback journals and an optional, non-installed boot-recovery hook. Test prepare, arm, timer readiness, apply, expiry, explicit commit, repeated recovery, corrupted baseline refusal, and recovery of pending state with a fresh process. Actual procd and reboot tests are separate from CI; no live root routing or physical port changes are permitted.
-- Real physical interface assignment, independent out-of-band console, timed rollback of live topology, IPv6 and inline tests are still required. Do not apply a live topology in beta008.
+- On 26 December 2026 on the actual NanoPi, beta008 verified its archive and version, then returned STATE=rolledback/PAYLOAD=BASELINE after timer expiry and STATE=committed/PAYLOAD=CANDIDATE after explicit commit and expiry. A separately armed and applied test journal with its timer stopped recovered to BASELINE after one authorized reboot; SSH returned, default route and the two normal nftables table names were present, and BOOT_HOOK_REMOVED confirmed temporary hook removal. These are synthetic payload tests only.
+- Real physical interface assignment, independent management/recovery access, timed rollback of live topology, IPv6 and inline tests are still required. Do not apply a live topology in beta009.
 
 ## Bench gate
 
@@ -57,3 +58,12 @@ Observe at least 24 hours with regular new-session/DNS tests, route history, tem
 Connect ha-vless-gateway using the separate API token. Verify six GET endpoints, role mapping, stale/unavailable handling, full integration/UI versions and disabled write controls. Confirm no token in browser assets/storage, entity attributes, logs or diagnostic exports.
 
 Release requires actual device evidence, green CI, independent review and owner approval. No release tag before bench acceptance.
+
+### Beta009 transaction lab
+
+Additional required markers from `sh scripts/bench-routes.sh --transaction`:
+`TXN_FOREIGN_REFUSED`, `TXN_UNARMED_REFUSED`, `TXN_TIMER_ROLLBACK_OK`, `TXN_COMMIT_OK`,
+`TXN_PARTIAL_ROLLBACK_OK`, all original routing markers and
+`HOST_UNCHANGED`. Confirm actual lookup and new HTTP request, management
+ping and complete lab route/rule restoration while TUN is still alive.
+These marks do not authorize any physical or host route change.
