@@ -29,8 +29,14 @@ snapshot() {
    [ "$(printf '%s\n' "$rule" | wc -l)" -eq 1 ] || die 'Foreign rule at bench priority'
  fi
  if [ -n "$route" ]; then
-  printf '%s\n' "$route" | grep -Exq '198\.18\.254\.10(/32)? dev lab-tun table 20220 scope link( linkdown)?' &&
-   [ "$(printf '%s\n' "$route" | wc -l)" -eq 1 ] || die 'Foreign route in bench table'
+  # Ask iproute2 to filter the actual kernel attributes instead of assuming
+  # one textual ordering of table, protocol, scope and link flags.
+  owned=$(ip -4 route show table "$table" exact "$target" dev lab-tun proto 99 scope link)
+  if ! { [ -n "$owned" ] && [ "$(printf '%s\n' "$owned" | wc -l)" -eq 1 ] &&
+         [ "$(printf '%s\n' "$route" | wc -l)" -eq 1 ]; }; then
+   printf 'Unexpected bench route: %s\n' "$route" >&2
+   die 'Foreign route in bench table'
+  fi
  fi
 }
 baseline() { snapshot; [ -z "$rule" ] && [ -z "$route" ] || die 'Bench route resources occupied'; }
@@ -50,7 +56,7 @@ remove_candidate() {
  snapshot
  # Remove the matching policy rule first so traffic falls back to main.
  if [ -n "$rule" ]; then ip -4 rule del priority "$priority" iif labdata to "$target" lookup "$table"; fi
- if [ -n "$route" ]; then ip -4 route del "$target" dev lab-tun table "$table"; fi
+ if [ -n "$route" ]; then ip -4 route del "$target" dev lab-tun table "$table" proto 99; fi
  baseline
 }
 recover() {
@@ -82,7 +88,7 @@ case "$action" in
   lock
   if ! { [ "$state" = armed ] && [ -f "$d/ready" ] && [ ! -L "$d/ready" ] && grep -qx READY "$d/ready"; }; then die 'Not armed with ready timer'; fi
   baseline
-  ip -4 route add "$target" dev lab-tun table "$table"
+  ip -4 route add "$target" dev lab-tun table "$table" proto 99
   ip -4 rule add priority "$priority" iif labdata to "$target" lookup "$table"
   candidate; atom state applied;;
  recover) lock; recover;;

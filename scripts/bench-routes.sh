@@ -143,7 +143,7 @@ if [ "$transaction" -eq 1 ]; then
  # Simulate interruption between route add and rule add, before applied marker.
  journal="$work/txn-partial"
  guard prepare "$journal"; guard arm "$journal"
- ip -n "$r" -4 route add 198.18.254.10/32 dev lab-tun table 20220
+ ip -n "$r" -4 route add 198.18.254.10/32 dev lab-tun table 20220 proto 99
  guard recover "$journal"; guard recover "$journal"
  guard status "$journal" | grep -qx 'STATE=rolledback'
  direct_restored
